@@ -507,7 +507,7 @@ async function startNewChat(firstText){
     $('buySub').textContent='300 free tokens arrive every day. Invite a friend — you both get 2,000 tokens free.';
     openBuy();return}
    throw new Error(res.error||'Please log in again.')}
-  account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt;saveAccount();
+  account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt;if(res.unlimitedUntil!==undefined)account.unlimitedUntil=res.unlimitedUntil;saveAccount();
   const chat={id:preId,title:(firstText||'').trim().slice(0,42)||'New chat',type:res.type,created:Date.now(),updated:Date.now(),lockedUntil:0};
   blankNewChat=false;chats.unshift(chat);activeId=chat.id;thread=[];saveChats();subscribeActive();renderAll();
   document.body.classList.remove('sideOpen');
@@ -523,12 +523,15 @@ $('buyModal').addEventListener('click',e=>{if(e.target===$('buyModal'))$('buyMod
 let pendingAttach='',attachSeq=0;
 function sendMessage(text){
  const chat=activeChat();if(!chat)return;
+ if(window.__arhamModel==='5.0'&&!(window.__arhamPaid&&window.__arhamPaid())){
+  const cp=$('composer');if(cp&&text){cp.value=text;autoGrow()}
+  toast('Arham AI 5.0 is for paid members only');openBuy();return}
  if(!chat.title||chat.title==='New website chat'||chat.title==='New chat'){chat.title=text.trim().slice(0,42)||'New chat';saveChats();renderChatList()}
  chat.updated=Date.now();saveChats();renderChatList();thread.push({from:'visitor',text,attach:pendingAttach});
  if(thread.filter(m=>m.from==='visitor').length===1)
   thread.push({from:'auto',text:'Thanks! We reply here 24/7, usually within a few minutes.'});
  typingChats.set(chat.id,Date.now());syncTyping();const mySeq=++typingSeq;saveThread();renderThread();
- publish('fwg1/in/'+chat.id,{sessionId:chat.id,text,attach:pendingAttach,kind:'chat',
+ publish('fwg1/in/'+chat.id,{sessionId:chat.id,text,attach:pendingAttach,kind:'chat',model:window.__arhamModel||'4.5',
   mid:'m-'+Math.random().toString(36).slice(2,12),ts:Date.now(),
   name:account?account.name||'':'',email:account?account.email:'',token:account?account.token:'',contact:account?account.email:''});
  pendingAttach='';$('attachPreview').innerHTML='';
@@ -571,7 +574,7 @@ async function onGoogleCredential(resp){
  try{
   const res=await authRequest({action:'google',idToken:resp.credential,ref:(()=>{try{return localStorage.getItem('cw-ref')||''}catch(e){return ''}})()});
   if(!res.ok)throw new Error(res.error||'Google sign-in failed.');
-  account={email:res.email,name:res.name,token:res.token,role:res.role,credits:res.credits,freeUnlockAt:res.freeUnlockAt||0,refCode:res.refCode||'',referrals:res.referrals||0};
+  account={email:res.email,name:res.name,token:res.token,role:res.role,credits:res.credits,freeUnlockAt:res.freeUnlockAt||0,unlimitedUntil:res.unlimitedUntil||0,refCode:res.refCode||'',referrals:res.referrals||0};
   $('authModal').classList.remove('open');
   saveAccount();loadChats();subscribeActive();renderAll();
   const first=pendingFirstMessage;pendingFirstMessage=null;
@@ -594,7 +597,7 @@ async function refreshStatus(){
  if(!account)return;const email=account.email;
  try{const res=await authRequest({action:'status',email,token:account.token});
   if(!account||account.email!==email)return; // stale status must not overwrite/expire a different session
-  if(res.ok){account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt||0;account.refCode=res.refCode||account.refCode;account.referrals=res.referrals||0;saveAccount()}
+  if(res.ok){account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt||0;account.unlimitedUntil=res.unlimitedUntil||0;account.refCode=res.refCode||account.refCode;account.referrals=res.referrals||0;saveAccount()}
   else if(res.error==='login required')sessionExpired()}catch(e){}
 }
 loadChats();/*drop-empty-chats: blank window creates no chat, so any untitled chat with no messages is a legacy empty entry*/(function(){chats=chats.filter(c=>{const emptyTitle=!c.title||c.title==='New website chat'||c.title==='New chat';if(!emptyTitle)return true;try{const th=JSON.parse(localStorage.getItem('cw-thread-'+c.id)||'[]');return Array.isArray(th)&&th.length>0}catch(e){return false}});if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null;saveChats()})();
@@ -789,7 +792,7 @@ html[data-theme="light"] .side .newChat{background:#171717!important;color:#fff!
  if(out2&&out)out2.onclick=function(){out.click()};
  var acc=document.getElementById('accountBox');
  if(acc)acc.addEventListener('click',function(){if(menu&&view){menu.style.display='block';view.style.display='none';document.getElementById('profilePanel').classList.remove('settingsMode')}},true);
-})();</script><style id="clean-fix4">.topRight{display:none!important}.topbar .model small,.topbar .model .dot{display:none!important}</style><script id="topbar-title-js">(function(){function upd(){var m=document.querySelector('.topbar .model');if(!m)return;var t='New chat';try{var c=(typeof activeChat==='function')?activeChat():null;if(c&&c.title)t=c.title}catch(e){}if(m.textContent!==t)m.textContent=t}setInterval(upd,600);upd()})();</script><style id="clean-fix5">.composer textarea{flex:1 1 auto!important;width:auto!important;resize:none!important}.composer{align-items:center!important}</style><script id="token-pill-js">(function(){function upd(){var el=document.getElementById('tokenPill');if(!el)return;try{if(typeof account!=='undefined'&&account){var v=(account.role==='owner'||account.role==='bro')?'∞':Number(account.credits??account.tokens??0).toLocaleString('en-US');if(el.dataset.v!==v){el.dataset.v=v;el.innerHTML='<span class="tokGem">◆</span><span class="tokNum">'+v+'</span><span class="tokLbl">tokens</span>'}el.style.display=''}else el.style.display='none'}catch(e){}}setInterval(upd,600);upd()})();</script><div id="tokenPopup" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="width:min(380px,100%);background:var(--surface,#1c1c1e);color:var(--fg,#f4f4f5);border:1px solid var(--line,#333);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">◆ Tokens</h3><button id="tpClose" type="button" style="border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer">✕</button></div><p id="tpBal" style="font-size:28px;font-weight:750;margin:14px 0 4px">—</p><p style="opacity:.75;font-size:12.5px;margin:0 0 16px">1 message = 5 tokens · 300 free every day</p><button id="tpAd" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">▶ Watch ad · earn 50 tokens</button><button id="tpRef" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">Invite friend · both get 2,000 tokens</button><button id="tpBuy" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:0;background:var(--accent,#f4f4f5);color:var(--bg,#111);font-weight:650;cursor:pointer">Get 1 month unlimited · $4.99</button></div></div>
+})();</script><style id="clean-fix4">.topRight{display:none!important}.topbar .model small,.topbar .model .dot{display:none!important}</style><script id="topbar-title-js">(function(){function upd(){var m=document.querySelector('.topbar .model');if(!m)return;var t='New chat';try{var c=(typeof activeChat==='function')?activeChat():null;if(c&&c.title)t=c.title}catch(e){}if(m.textContent!==t)m.textContent=t}setInterval(upd,600);upd()})();</script><style id="clean-fix5">.composer textarea{flex:1 1 auto!important;width:auto!important;resize:none!important}.composer{align-items:center!important}</style><script id="token-pill-js">(function(){function upd(){var el=document.getElementById('tokenPill');if(!el)return;try{if(typeof account!=='undefined'&&account){var v=(account.role==='owner'||account.role==='bro')?'∞':Number(account.credits??account.tokens??0).toLocaleString('en-US');if(el.dataset.v!==v){el.dataset.v=v;el.innerHTML='<span class="tokGem">◆</span><span class="tokNum">'+v+'</span><span class="tokLbl">tokens</span>'}el.style.display=''}else el.style.display='none'}catch(e){}}setInterval(upd,600);upd()})();</script><div id="tokenPopup" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="width:min(380px,100%);background:var(--surface,#1c1c1e);color:var(--fg,#f4f4f5);border:1px solid var(--line,#333);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">◆ Tokens</h3><button id="tpClose" type="button" style="border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer">✕</button></div><p id="tpBal" style="font-size:28px;font-weight:750;margin:14px 0 4px">—</p><p style="opacity:.75;font-size:12.5px;margin:0 0 16px">Small message 3-7 tokens by model · 300 free every day</p><button id="tpAd" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">▶ Watch ad · earn 50 tokens</button><button id="tpRef" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">Invite friend · both get 2,000 tokens</button><button id="tpBuy" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:0;background:var(--accent,#f4f4f5);color:var(--bg,#111);font-weight:650;cursor:pointer">Get 1 month unlimited · $4.99</button></div></div>
 <script id="token-popup-js">(function(){var pop=document.getElementById('tokenPopup'),pill=document.getElementById('tokenPill');
 function bal(){try{return (typeof account!=='undefined'&&account)?((account.role==='owner'||account.role==='bro')?'∞':(account.credits??account.tokens??0)):'—'}catch(e){return '—'}}
 if(pill){pill.style.cursor='pointer';pill.onclick=function(){document.getElementById('tpBal').textContent=bal()+' tokens';pop.style.display='flex'}}
@@ -1099,7 +1102,7 @@ function cmdUsage(){
   'Referrals: '+((a&&a.referrals)||0)
  ];
  if(a&&a.freeUnlockAt&&Date.now()<a.freeUnlockAt)lines.push('Free tokens unlock: '+new Date(a.freeUnlockAt).toLocaleDateString());
- lines.push('','Usage is balanced — small message 5 tokens, bigger work more. $4.99 = 1 month unlimited.');
+ lines.push('','Usage scales with model: small message 3 tokens (3.8) to 7 (4.8), bigger work more. Arham AI 5.0 is paid only. $4.99 = 1 month unlimited.');
  show('Usage',lines.join('\n'));
 }
 function cmdActivity(){
@@ -1811,4 +1814,82 @@ html[data-theme="light"] .topbar .model{box-shadow:inset 0 1px 0 #fff,0 4px 14px
 #profilePanel .setNav button:hover,#profilePanel .setNav button.on{background:var(--surface2,#26262c)!important}
 .setBody{flex:1 1 auto!important;overflow-y:auto!important;overflow-x:hidden!important}
 @media(max-width:640px){.setLayout{flex-direction:column!important}.setNav{flex:0 0 auto!important;flex-direction:row!important;overflow-x:auto!important;overflow-y:hidden!important}#profilePanel .setNav button{width:auto!important;flex:0 0 auto!important}.setBody{padding:14px!important}}
-</style><script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
+</style>
+<style id="model-picker-css">
+#modelBtn{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 9%,transparent),color-mix(in srgb,var(--fg) 4%,transparent));border:1px solid color-mix(in srgb,var(--fg) 15%,transparent);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 12%,transparent),0 4px 14px rgba(0,0,0,.18);color:var(--fg);font-size:13.5px;font-weight:700;white-space:nowrap;flex:none;align-self:center;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:border-color .15s,transform .12s}
+#modelBtn:hover{border-color:color-mix(in srgb,var(--fg) 30%,transparent)}
+#modelBtn:active{transform:scale(.97)}
+#modelBtn .mChev{font-size:10px;opacity:.55}
+#modelBtn .mShort{display:none}
+#modelPanel{position:fixed;z-index:300;width:min(340px,calc(100vw - 24px));background:var(--surface,#1c1c1e);color:var(--fg,#f4f4f5);border:1px solid var(--line,#333);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.5);padding:8px;display:none}
+#modelPanel.open{display:block}
+#modelPanel .mpHead{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.55;padding:8px 10px 6px}
+.mpRow{display:block;width:100%;text-align:left;background:transparent;border:1px solid transparent;border-radius:12px;padding:10px;cursor:pointer;color:inherit;font:inherit}
+.mpRow:hover{background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.mpRow.sel{border-color:color-mix(in srgb,var(--fg) 28%,transparent);background:color-mix(in srgb,var(--fg) 7%,transparent)}
+.mpTop{display:flex;align-items:center;gap:8px}
+.mpName{font-size:14.5px;font-weight:750}
+.mpDesc{font-size:12px;opacity:.65;margin-top:1px}
+.mpEff{margin-left:auto;font-size:12px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mpBadge{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--fg) 30%,transparent);white-space:nowrap}
+.mpBadge.paid{background:var(--fg);color:var(--bg)}
+.mpCheck{font-size:13px;font-weight:800;width:14px;text-align:center}
+.mpBar{height:4px;border-radius:99px;background:color-mix(in srgb,var(--fg) 14%,transparent);margin-top:8px;overflow:hidden}
+.mpBar i{display:block;height:100%;border-radius:99px;background:var(--fg)}
+.mpMeta{font-size:11.5px;opacity:.6;margin-top:5px}
+.mpRow.locked .mpName,.mpRow.locked .mpDesc,.mpRow.locked .mpMeta{opacity:.55}
+@media(max-width:860px){#modelBtn{height:31px;padding:0 11px;font-size:12.5px}#modelBtn .mFull{display:none}#modelBtn .mShort{display:inline}.topbar .model{max-width:calc(100% - 252px)!important}}
+</style>
+<script id="model-picker-js">(function(){
+var MODELS=[
+ {id:'3.8',eff:30,paid:false,desc:'Fast & light'},
+ {id:'4.0',eff:40,paid:false,desc:'Quick & smart'},
+ {id:'4.5',eff:50,paid:false,desc:'Balanced'},
+ {id:'4.8',eff:70,paid:false,desc:'Deep thinking'},
+ {id:'5.0',eff:100,paid:true,desc:'Max power'}];
+var sel='4.5';
+try{var saved=localStorage.getItem('cw-model');if(MODELS.some(function(m){return m.id===saved}))sel=saved}catch(e){}
+window.__arhamModel=sel;
+window.__arhamPaid=function(){try{return !!(typeof account!=='undefined'&&account&&(account.role==='owner'||account.role==='bro'||(account.unlimitedUntil&&Date.now()<account.unlimitedUntil)))}catch(e){return false}};
+var title=document.querySelector('.topbar .model');if(!title)return;
+var btn=document.createElement('button');btn.type='button';btn.id='modelBtn';btn.title='Choose model';btn.setAttribute('aria-haspopup','listbox');
+title.after(btn);
+var panel=document.createElement('div');panel.id='modelPanel';panel.setAttribute('role','listbox');document.body.appendChild(panel);
+function label(){btn.innerHTML='<span class="mFull">Arham AI '+sel+'</span><span class="mShort">'+sel+'</span><span class="mChev">▾</span>'}
+function render(){
+ var paid=window.__arhamPaid();
+ panel.innerHTML='<div class="mpHead">Model · thinking power</div>'+MODELS.map(function(m){
+  var locked=m.paid&&!paid, from=Math.ceil(5*m.eff/50);
+  return '<button type="button" role="option" aria-selected="'+(m.id===sel)+'" class="mpRow'+(m.id===sel?' sel':'')+(locked?' locked':'')+'" data-model="'+m.id+'">'
+   +'<span class="mpTop"><span class="mpCheck">'+(m.id===sel?'✓':'')+'</span><span class="mpName">Arham AI '+m.id+'</span>'
+   +'<span class="mpBadge'+(m.paid?' paid':'')+'">'+(m.paid?(locked?'🔒 Paid':'Paid'):'Free')+'</span>'
+   +'<span class="mpEff">'+m.eff+'%</span></span>'
+   +'<span class="mpDesc" style="display:block;padding-left:22px">'+m.desc+'</span>'
+   +'<span class="mpBar" style="display:block;margin-left:22px"><i style="width:'+m.eff+'%"></i></span>'
+   +'<span class="mpMeta" style="display:block;padding-left:22px">'+(m.paid?'Paid members only · unlimited':'From '+from+' tokens / message')+'</span></button>'}).join('');
+ panel.querySelectorAll('.mpRow').forEach(function(r){r.onclick=function(){pick(r.dataset.model)}});
+}
+function place(){var r=btn.getBoundingClientRect();panel.style.top=(r.bottom+8)+'px';
+ panel.style.left=Math.max(12,Math.min(r.left,window.innerWidth-panel.offsetWidth-12))+'px'}
+function open(){render();panel.classList.add('open');place()}
+function close(){panel.classList.remove('open')}
+function pick(id){
+ var m=MODELS.find(function(x){return x.id===id});if(!m)return;
+ if(m.paid&&!window.__arhamPaid()){close();
+  if(typeof toast==='function')toast('Arham AI 5.0 is for paid members only');
+  if(typeof openBuy==='function')openBuy();return}
+ sel=id;window.__arhamModel=id;
+ try{localStorage.setItem('cw-model',id)}catch(e){}
+ label();close();
+ var cp=document.getElementById('composer');if(cp)cp.focus();
+}
+btn.onclick=function(e){e.stopPropagation();panel.classList.contains('open')?close():open()};
+document.addEventListener('click',function(e){if(panel.classList.contains('open')&&!panel.contains(e.target))close()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+window.addEventListener('resize',close);
+label();
+var lastPaid=window.__arhamPaid();
+setInterval(function(){var p=window.__arhamPaid();if(p!==lastPaid){lastPaid=p;if(panel.classList.contains('open'))render()}},800);
+})();
+</script>
+<script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
