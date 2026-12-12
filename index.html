@@ -330,7 +330,7 @@ function renderChatList(){
   const t=document.createElement('span');t.className='t';t.textContent=c.title||'New website chat';
   const tag=document.createElement('span');tag.className='tag'+(locked?' lock':c.type==='free'?' free':'');
   tag.textContent=locked?'🔒 Locked':c.type==='free'?'Free':c.type==='owner'?'Owner':c.type==='bro'?'Bro':'Paid';
-  b.append(t,tag);
+  b.append(t);if(c.type==='free'||locked)b.append(tag);
   b.onclick=()=>{if(activeId!==c.id)typing=false;activeId=c.id;saveChats();subscribeActive();renderAll();document.body.classList.remove('sideOpen')};
   el.appendChild(b);
  }
@@ -755,7 +755,7 @@ document.getElementById('tpBuy').onclick=function(){pop.style.display='none';var
  var lines=['MEMORY — '+(account?account.name+' ('+account.email+')':'Guest'),'Plan: '+(account&&account.role==='owner'?'Owner unlimited':(account.role==='bro'?'Bro unlimited':'Member')),'Tokens: '+(account?account.credits:'—'),'Referrals: '+(account?account.referrals||0:0),'','Your chats ('+chats.length+'):'];
  chats.forEach(function(c,i){lines.push((i+1)+'. '+(c.title||'New chat'));try{var th=JSON.parse(localStorage.getItem('cw-thread-'+c.id)||'[]');th.slice(-6).forEach(function(m){lines.push('   '+(m.from==='visitor'?'You: ':'Arham AI: ')+(m.text||'').slice(0,160))})}catch(err){}});
  lines.push('','Tell Arham AI in chat what to remember or forget.');box.textContent=lines.join('\n')});</script>
-<style>#sideAd,#composerAd{display:none!important}</style><script id="md-format">(function(){function fmt(el){if(el.dataset.md)return;var t=el.textContent;if(!/\*\*|^# |^- |^\d+\. /m.test(t))return;el.dataset.md=1;var h=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>').replace(/^- (.+)$/gm,'• $1').replace(/\n/g,'<br>');el.innerHTML=h}setInterval(function(){document.querySelectorAll('.msg,.message,[class*=bubble]').forEach(fmt)},900)})();</script><script id='account-bottom'>(function(){setInterval(function(){document.querySelectorAll('button').forEach(function(b){if(/log out/i.test(b.textContent))b.style.display='none'})},800)})();</script><script id='img-inline'>(function(){setInterval(function(){document.querySelectorAll('a[href]').forEach(function(a){if(/\.(png|jpg|jpeg|gif|webp)(\?|$)/i.test(a.href)&&!a.dataset.img){a.dataset.img=1;var i=document.createElement('img');i.src=a.href;i.style.cssText='max-width:100%;border-radius:12px;display:block;margin:6px 0';a.replaceWith(i)}})},1000)})();</script><script id='connectors-main'></script><script id="more-tools-single">(function(){
+<style>#sideAd,#composerAd{display:none!important}</style><script id="md-format">(function(){function fmt(el){if(el.dataset.md)return;var t=el.textContent;if(!/\*\*|^# |^- |^\d+\. /m.test(t))return;el.dataset.md=1;var h=t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^### (.+)$/gm,'<h4>$1</h4>').replace(/^## (.+)$/gm,'<h3>$1</h3>').replace(/^# (.+)$/gm,'<h2>$1</h2>').replace(/^- (.+)$/gm,'• $1').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>');el.innerHTML=h}setInterval(function(){document.querySelectorAll('.msg,.message,[class*=bubble]').forEach(fmt)},900)})();</script><script id='img-inline'>(function(){setInterval(function(){document.querySelectorAll('a[href]').forEach(function(a){if(/\.(png|jpg|jpeg|gif|webp)(\?|$)/i.test(a.href)&&!a.dataset.img){a.dataset.img=1;var i=document.createElement('img');i.src=a.href;i.style.cssText='max-width:100%;border-radius:12px;display:block;margin:6px 0';a.replaceWith(i)}})},1000)})();</script><script id='connectors-main'></script><script id="more-tools-single">(function(){
 var panel=document.getElementById('moreToolsPanel'),menu=document.getElementById('attachMenu');
 var btn=document.getElementById('moreToolsBtn');
 if(!panel||!btn)return;
@@ -929,5 +929,107 @@ if(panel)panel.addEventListener('click',function(e){
  else if(NAMES[b.dataset.tool]){e.preventDefault();e.stopPropagation();panel.classList.remove('open');openOne(NAMES[b.dataset.tool].id)}
 },true);
 paintChips();setInterval(paintChips,3000);
+})();</script>
+
+<style id="account-font-slash-css">
+/* ===== Font: clean attractive (system, CSP-safe — no webfont fetch) ===== */
+:root{--font-ui:"Inter","SF Pro Text",-apple-system,BlinkMacSystemFont,"Segoe UI Variable Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--font-display:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+html,body,button,input,textarea,select{font-family:var(--font-ui)!important}
+body{letter-spacing:-.011em}
+.welcome h1{font-family:var(--font-display)!important;font-weight:600!important;letter-spacing:-.02em!important}
+.side .logo b{font-family:var(--font-display)!important;font-size:27px!important;font-weight:650!important;letter-spacing:-.01em!important}
+.topbar .model{font-size:15px!important;font-weight:600!important;letter-spacing:-.015em!important}
+.bubble{font-size:15.5px!important;line-height:1.68!important;letter-spacing:-.008em}
+.composer textarea{font-size:15.5px!important;letter-spacing:-.008em}
+/* ===== Chat names like Muse: roomy, medium weight, clean truncation ===== */
+.chatList{gap:3px!important;padding-right:2px}
+.chatList .chatItem{padding:10px 12px!important;min-height:42px!important;border-radius:10px!important;font-size:14.5px!important;font-weight:500!important;letter-spacing:-.014em!important;line-height:1.35!important;color:color-mix(in srgb,var(--fg) 88%,transparent)!important;transition:background .13s,color .13s}
+.chatList .chatItem:hover{background:var(--surface2)!important;color:var(--fg)!important}
+.chatList .chatItem.on,.chatList .chatItem.active{background:var(--surface2)!important;color:var(--fg)!important;font-weight:600!important}
+.chatItem .t{letter-spacing:-.014em!important}
+/* OWNER/BRO pill ate the title ("New webs… OWNER") — badge already sits on account */
+.chatItem .tag{font-size:9px!important;padding:2px 7px!important;opacity:.8}
+.sideLabel{font-size:11px!important;font-weight:600!important;letter-spacing:.09em!important}
+/* ===== Bottom account/logout: FIXED height, never grows/shrinks ===== */
+.account{flex:0 0 92px!important;height:92px!important;min-height:92px!important;max-height:92px!important;margin-top:auto!important;padding:12px 4px 4px!important;display:flex!important;flex-direction:column!important;justify-content:center!important;gap:2px;overflow:hidden!important}
+.account .who{font-size:14.5px!important;font-weight:650!important;letter-spacing:-.014em!important;line-height:1.3!important;padding:0!important}
+.account small{font-size:12px!important;line-height:1.35!important;margin:1px 0 6px!important;padding:0!important}
+.account #logout{align-self:flex-start!important;width:auto!important;min-height:28px!important;height:28px!important;padding:0 14px!important;border-radius:999px!important;font-size:12.5px!important;font-weight:600!important;display:inline-flex!important;align-items:center!important}
+.account #logout:hover{background:var(--surface2)!important}
+.account .signBtn{width:100%!important;height:46px!important;min-height:46px!important;border-radius:12px!important;font-size:15px!important;font-weight:700!important}
+.chatList{flex:1 1 auto!important;min-height:0!important}
+/* ===== Links blue (Boss order) ===== */
+.bubble a,.msgRow a,.sysNote a{color:#5ea2ff!important;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px;overflow-wrap:anywhere}
+.bubble a:hover,.msgRow a:hover{color:#8dbcff!important}
+html[data-theme="light"] .bubble a,html[data-theme="light"] .msgRow a,html[data-theme="light"] .sysNote a{color:#1463e6!important}
+html[data-theme="light"] .bubble a:hover,html[data-theme="light"] .msgRow a:hover{color:#0b4fc0!important}
+.msgRow.me .bubble a{color:#0b5ce6!important}
+html[data-theme="light"] .msgRow.me .bubble a{color:#7db4ff!important}
+/* ===== Slash commands menu ===== */
+#slashMenu{position:absolute;left:0;right:0;bottom:calc(100% + 10px);z-index:260;display:none;max-height:min(360px,52dvh);overflow:auto;background:var(--surface,#1d1d21);color:var(--fg,#f5f5f7);border:1px solid var(--line,#333);border-radius:18px;padding:8px;box-shadow:0 24px 60px rgba(0,0,0,.45);box-sizing:border-box}
+#slashMenu.open{display:block}
+#slashMenu .slashHead{padding:8px 12px 6px;font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted,#aaa)}
+#slashMenu button{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:10px 12px;border:0;border-radius:12px;background:transparent;color:inherit;cursor:pointer;box-sizing:border-box}
+#slashMenu button.sel,#slashMenu button:hover{background:var(--surface2,#26262c)}
+#slashMenu .cmd{flex:0 0 104px;font-weight:750;font-size:14.5px;letter-spacing:-.01em}
+#slashMenu .desc{flex:1;min-width:0;color:var(--muted,#aaa);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.composer{position:relative!important}
+@media(max-width:600px){#slashMenu .cmd{flex-basis:92px}.chatList .chatItem{font-size:15px!important}}
+</style>
+<script id="slash-commands">(function(){
+var CMDS=[
+ {cmd:'/new',desc:'Start a new chat',act:function(){var b=document.getElementById('newChatBtn');if(b)b.click()}},
+ {cmd:'/website',desc:'Make a website',prompt:'Make a website: '},
+ {cmd:'/pic',desc:'Make a picture',prompt:'Make a picture: '},
+ {cmd:'/video',desc:'Make a video',prompt:'Make a video: '},
+ {cmd:'/pdf',desc:'Make a PDF / document',prompt:'Make a PDF / document: '},
+ {cmd:'/game',desc:'Make a game',prompt:'Make a game: '},
+ {cmd:'/code',desc:'Write code',prompt:'Write code: '},
+ {cmd:'/logo',desc:'Make a logo',prompt:'Make a logo: '},
+ {cmd:'/resume',desc:'Make my resume',prompt:'Make my resume: '},
+ {cmd:'/tools',desc:'Open More tools',act:function(){var b=document.getElementById('moreToolsBtn');if(b)b.click()}},
+ {cmd:'/connectors',desc:'Connect Gmail, Drive and more',act:function(){if(window.openConnectors)window.openConnectors()}},
+ {cmd:'/tokens',desc:'Tokens, ads, referral, unlimited',act:function(){var b=document.getElementById('tokenPill');if(b)b.click()}},
+ {cmd:'/theme',desc:'Dark / light theme',act:function(){var b=document.getElementById('ppTheme');if(b)b.click()}},
+ {cmd:'/settings',desc:'Open settings',act:function(){var a=document.getElementById('accountBox');var p=document.getElementById('profilePanel');if(a&&p&&!p.classList.contains('open'))a.click();var s=document.getElementById('ppSettings');if(s)setTimeout(function(){s.click()},60)}}
+];
+var input=document.getElementById('composer');if(!input)return;
+var box=input.closest('.composer')||input.parentNode;
+var menu=document.createElement('div');menu.id='slashMenu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Slash commands');
+box.appendChild(menu);
+var items=[],sel=0;
+function close(){menu.classList.remove('open');menu.innerHTML='';items=[]}
+function query(){var v=input.value;if(!v.startsWith('/'))return null;var m=v.match(/^\/([a-z]*)$/i);return m?m[1].toLowerCase():null}
+function render(){
+ var q=query();if(q===null){close();return}
+ items=CMDS.filter(function(c){return c.cmd.slice(1).startsWith(q)});
+ if(!items.length){close();return}
+ if(sel>=items.length)sel=0;
+ menu.innerHTML='<div class="slashHead">Commands</div>'+items.map(function(c,i){
+  return '<button type="button" role="option" data-i="'+i+'" class="'+(i===sel?'sel':'')+'"><span class="cmd">'+c.cmd+'</span><span class="desc">'+c.desc+'</span></button>'}).join('');
+ menu.classList.add('open');
+ menu.querySelectorAll('button').forEach(function(b){
+  b.addEventListener('mousedown',function(e){e.preventDefault();pick(items[+b.dataset.i])});
+  b.addEventListener('mouseenter',function(){sel=+b.dataset.i;paint()});
+ });
+}
+function paint(){menu.querySelectorAll('button').forEach(function(b,i){b.classList.toggle('sel',i===sel)})}
+function pick(c){
+ if(!c)return;close();
+ if(c.prompt){input.value=c.prompt;input.focus();input.dispatchEvent(new Event('input',{bubbles:true}));try{input.setSelectionRange(input.value.length,input.value.length)}catch(e){}}
+ else{input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));c.act()}
+}
+input.addEventListener('input',function(){sel=0;render()});
+input.addEventListener('keydown',function(e){
+ if(!menu.classList.contains('open'))return;
+ if(e.key==='ArrowDown'){e.preventDefault();e.stopPropagation();sel=(sel+1)%items.length;paint()}
+ else if(e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();sel=(sel-1+items.length)%items.length;paint()}
+ else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();pick(items[sel])}
+ else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();close()}
+},true);
+document.addEventListener('click',function(e){if(!box.contains(e.target))close()});
+var note=document.querySelector('.composerNote');
+if(note&&note.textContent.indexOf('/ for commands')<0)note.textContent=note.textContent.replace(/\.*$/,'')+' · Type / for commands.';
+window.arhamSlashCommands=CMDS.map(function(c){return c.cmd});
 })();</script>
 <script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
