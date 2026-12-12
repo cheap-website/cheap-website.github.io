@@ -287,10 +287,13 @@ $('logo').onclick=()=>openBlankChat();
 try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('cw-ref',r)}catch(e){}
 let account=null;try{account=JSON.parse(localStorage.getItem('fwg-account')||'null')}catch(e){}
 function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
+function deletedChatIds(){try{const v=JSON.parse(localStorage.getItem('cw-deleted-chats')||'[]');return Array.isArray(v)?v:[]}catch(e){return[]}}
+function markChatDeleted(id){try{const v=deletedChatIds();if(!v.includes(id)){v.push(id);localStorage.setItem('cw-deleted-chats',JSON.stringify(v.slice(-200)))}}catch(e){}}
+window.__markChatDeleted=markChatDeleted;window.__deletedChatIds=deletedChatIds;
 async function syncChats(){if(!account)return false;const email=account.email;try{const res=await authRequest({action:'chats',email,token:account.token});
  if(!account||account.email!==email)return false; // logged out / switched while syncing: never write old user's chats into guest/new storage
  if(res&&res.ok&&Array.isArray(res.chats)){
-  res.chats.forEach(sc=>{if((!sc.messages||!sc.messages.length)&&(!sc.title||sc.title==='New website chat'||sc.title==='New chat')){chats=chats.filter(c=>c.id!==sc.id);return}try{const mm=sc.messages.map(m=>({from:m.from==='visitor'?'visitor':'ai',text:m.text,attach:m.attach||''}));let mg=window.__arhamCompactMerge?window.__arhamCompactMerge(sc.id,mm):mm;if(mg&&window.__arhamMergeAttach)mg=window.__arhamMergeAttach(sc.id,mg);if(mg)localStorage.setItem('cw-thread-'+sc.id,JSON.stringify(mg))}catch(e){}
+  const gone=new Set(deletedChatIds());res.chats.forEach(sc=>{if(gone.has(sc.id)){chats=chats.filter(c=>c.id!==sc.id);return}if((!sc.messages||!sc.messages.length)&&(!sc.title||sc.title==='New website chat'||sc.title==='New chat')){chats=chats.filter(c=>c.id!==sc.id);return}try{const mm=sc.messages.map(m=>({from:m.from==='visitor'?'visitor':'ai',text:m.text,attach:m.attach||''}));let mg=window.__arhamCompactMerge?window.__arhamCompactMerge(sc.id,mm):mm;if(mg&&window.__arhamMergeAttach)mg=window.__arhamMergeAttach(sc.id,mg);if(mg)localStorage.setItem('cw-thread-'+sc.id,JSON.stringify(mg))}catch(e){}
    const ex=chats.find(c=>c.id===sc.id);
    if(ex){if(sc.lockedUntil)ex.lockedUntil=sc.lockedUntil;if(sc.updated&&(sc.updated>(ex.updated||0)))ex.updated=sc.updated}
    else chats.push({id:sc.id,title:sc.title,type:account.role==='owner'?'owner':account.role==='bro'?'bro':'free',lockedUntil:sc.lockedUntil||0,created:sc.updated||Date.now(),updated:sc.updated||0})});
@@ -316,7 +319,7 @@ function renderAccount(){
 }
 let chats=[],activeId=null,blankNewChat=false;
 function chatsKey(){return 'cw-chats-'+(account?account.email:'guest')}
-function loadChats(){try{const d=JSON.parse(localStorage.getItem(chatsKey())||'{}');chats=d.chats||[];activeId=d.activeId||null;blankNewChat=!!d.blankNewChat}catch(e){chats=[];activeId=null;blankNewChat=false}
+function loadChats(){try{const d=JSON.parse(localStorage.getItem(chatsKey())||'{}');chats=(d.chats||[]).filter(c=>!deletedChatIds().includes(c.id));activeId=d.activeId||null;blankNewChat=!!d.blankNewChat}catch(e){chats=[];activeId=null;blankNewChat=false}
  if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null}
 function saveChats(){try{localStorage.setItem(chatsKey(),JSON.stringify({chats,activeId,blankNewChat}))}catch(e){}}
 function activeChat(){return chats.find(c=>c.id===activeId)||null}
@@ -340,6 +343,12 @@ let thread=[],typing=false,typingSeq=0;
    chat's reply arrives. sessionStorage so a reload mid-wait keeps it too. */
 const typingChats=(()=>{try{return new Map(JSON.parse(sessionStorage.getItem('cw-typing')||'[]'))}catch(e){return new Map()}})();
 function syncTyping(){typing=!!(activeId&&typingChats.has(activeId));try{sessionStorage.setItem('cw-typing',JSON.stringify([...typingChats]))}catch(e){}}
+/* Retained thread is redelivered on every chat click (subscribe), so an
+   incoming thread is only a NEW message if it grew or its last message
+   changed vs what is already shown. Clicking/opening never bumps order;
+   only the latest actual message moves a chat to the top. */
+function incomingIsNew(prev,next){if(!Array.isArray(next)||!next.length)return false;if(!Array.isArray(prev)||!prev.length)return false;if(next.length>prev.length)return true;if(next.length<prev.length)return false;const a=prev[prev.length-1],b=next[next.length-1];return !!b&&(!a||a.from!==b.from||(a.text||'')!==(b.text||'')||((a.attach||'').length)!==((b.attach||'').length))}
+window.__incomingIsNew=incomingIsNew;
 function loadThread(){thread=[];if(activeId){try{thread=JSON.parse(localStorage.getItem('cw-thread-'+activeId)||'[]')}catch(e){}if(window.__arhamRestoreThumbs)thread=window.__arhamRestoreThumbs(activeId,thread)}const real=[...thread].reverse().find(m=>m.from!=='auto');if(activeId&&real&&real.from!=='visitor')typingChats.delete(activeId);syncTyping()}
 function saveThread(){if(!activeId)return;try{localStorage.setItem('cw-thread-'+activeId,JSON.stringify(thread.slice(-80)))}catch(e){try{const slim=window.__arhamSlimThread?window.__arhamSlimThread(activeId,thread.slice(-80)):thread.slice(-80).map(m=>({...m,attach:''}));localStorage.setItem('cw-thread-'+activeId,JSON.stringify(slim))}catch(e2){}}}
 function linkify(el,text){for(const p of String(text).split(/(https?:\/\/[^\s]+)/g)){
@@ -434,10 +443,11 @@ function connect(){
    if(authWaiters[reqId]){authWaiters[reqId](data);delete authWaiters[reqId]}return}
   if(topic==='fwg1/out/'+activeId&&Array.isArray(data.messages)&&data.messages.length){
    let mg=window.__arhamCompactMerge?window.__arhamCompactMerge(activeId,data.messages):data.messages;if(mg&&window.__arhamMergeAttach)mg=window.__arhamMergeAttach(activeId,mg);
+   const isNew=incomingIsNew(thread,mg);
    if(mg){thread=mg;if(thread.length&&thread[thread.length-1].from!=='visitor'){typingChats.delete(activeId);syncTyping()}}
    saveThread();renderThread();
    const chat=activeChat();
-   if(chat){chat.updated=Date.now();saveChats();renderChatList()}
+   if(chat&&isNew){chat.updated=Date.now();saveChats();renderChatList()}
    if(chat&&thread.some(m=>/🔒|WEBSITE DONE/i.test(m.text||''))&&!chat.lockedUntil){
     chat.lockedUntil=0;saveChats();renderChatList();renderLock()}
   }}catch(e){}});
@@ -637,12 +647,14 @@ renderChatList=function(){/* Pinned first; inside each group the latest-messaged
    el.appendChild(b);
    const d=document.createElement('button');d.className='chatMenu chatDel';d.textContent='';d.style.display='none';
    d.onclick=async e=>{e.stopPropagation();
-    const ok=await appPrompt('Delete this chat? Type DELETE to confirm','');
-    if(ok!=='DELETE')return;
-    try{await authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id})}catch(err){}
-    chats=chats.filter(x=>x.id!==c.id);try{localStorage.removeItem('cw-thread-'+c.id)}catch(err){}
-    if(activeId===c.id){activeId=chats[0]?.id||null;blankNewChat=!activeId;thread=[]}
-    saveChats();renderAll();toast('Chat deleted')};
+    const yes=await appConfirm('Delete this chat?','“'+(c.title||'New chat')+'” will be deleted.');
+    if(!yes)return;
+    markChatDeleted(c.id);
+    chats=chats.filter(x=>x.id!==c.id);try{localStorage.removeItem('cw-thread-'+c.id);localStorage.removeItem('cw-compact-'+c.id)}catch(err){}
+    try{typingChats.delete(c.id)}catch(err){}
+    if(activeId===c.id){activeId=chats[0]?.id||null;blankNewChat=!activeId;thread=[];if(client&&subscribed){try{client.unsubscribe('fwg1/out/'+subscribed)}catch(err){}subscribed=null}try{subscribeActive()}catch(err){}}
+    saveChats();renderAll();toast('Chat deleted');
+    if(account)authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id}).catch(()=>{})};
    el.appendChild(d)}})};
 $('chatSearch')&&($('chatSearch').oninput=()=>renderChatList());
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openBlankChat()}});
@@ -766,8 +778,11 @@ html[data-theme="light"] .side .newChat{background:#171717!important;color:#fff!
  ca.onclick=function(){close(null)};
  m.addEventListener('click',function(e){if(e.target===m)close(null)});
  i.addEventListener('keydown',function(e){if(e.key==='Enter')ok.click()});
- window.appAlert=function(msg){t.textContent='Arham AI';b.textContent=msg;i.style.display='none';ca.style.display='none';m.style.display='flex';return new Promise(function(r){res=r})};
- window.appPrompt=function(title,val){t.textContent=title;b.textContent='';i.style.display='block';i.value=val||'';ca.style.display='';m.style.display='flex';setTimeout(function(){i.focus();i.select()},50);return new Promise(function(r){res=r})};
+ window.appAlert=function(msg){t.textContent='Arham AI';b.textContent=msg;i.style.display='none';ca.style.display='none';ok.textContent='OK';ok.style.background='';ok.style.color='';m.style.display='flex';return new Promise(function(r){res=r})};
+ window.appPrompt=function(title,val){t.textContent=title;b.textContent='';i.style.display='block';i.value=val||'';ca.style.display='';ca.textContent='Cancel';ok.textContent='OK';ok.style.background='';ok.style.color='';m.style.display='flex';setTimeout(function(){i.focus();i.select()},50);return new Promise(function(r){res=r})};
+ /* Yes/No only confirm (delete chat): no typing, no OK/Cancel. */
+ window.appConfirm=function(title,body){t.textContent=title;b.textContent=body||'';i.style.display='none';ca.style.display='';ca.textContent='No';ok.textContent='Yes';ok.style.background='#e5484d';ok.style.color='#fff';m.style.display='flex';setTimeout(function(){ca.focus()},50);return new Promise(function(r){res=function(v){ok.style.background='';ok.style.color='';r(v===true)}})};
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m.style.display==='flex')close(null)});
  window.alert=function(msg){window.appAlert(String(msg))};
  var st=document.getElementById('ppSettings'),bk=document.getElementById('ppBack'),menu=document.getElementById('ppMenu'),view=document.getElementById('ppSettingsView'),out2=document.getElementById('ppOut2'),out=document.getElementById('ppOut');
  if(st)st.onclick=function(){menu.style.display='none';view.style.display='block';document.getElementById('profilePanel').classList.add('settingsMode')};
@@ -1754,12 +1769,19 @@ button#sendBtn{width:38px!important;height:38px!important;flex:0 0 38px!importan
   menu.appendChild(item('✎','Rename',false,async function(){
     var t=await appPrompt('New name',c.title||'');if(t&&t.trim()){c.title=t.trim().slice(0,60);saveChats();renderChatList();toast('Chat renamed')}}));
   menu.appendChild(item('🗑','Delete',true,async function(){
-    var ok=await appPrompt('Delete this chat? Type DELETE to confirm','');if(ok!=='DELETE')return;
-    try{if(account)await authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id})}catch(err){}
+    var yes=await appConfirm('Delete this chat?','“'+(c.title||'New chat')+'” will be deleted.');
+    if(!yes)return;
+    /* Delete locally first: waiting on the server (MQTT, up to 20s) made
+       Delete look broken. The tombstone stops sync bringing it back even
+       if the server delete fails. */
+    if(window.__markChatDeleted)window.__markChatDeleted(c.id);
     chats=chats.filter(function(x){return x.id!==c.id});
     try{localStorage.removeItem('cw-thread-'+c.id);localStorage.removeItem('cw-compact-'+c.id)}catch(err){}
-    if(activeId===c.id){activeId=chats[0]?chats[0].id:null;blankNewChat=!activeId;thread=[]}
-    saveChats();renderAll();toast('Chat deleted')}));
+    try{typingChats.delete(c.id)}catch(err){}
+    if(activeId===c.id){activeId=chats[0]?chats[0].id:null;blankNewChat=!activeId;thread=[];if(client&&subscribed){try{client.unsubscribe('fwg1/out/'+subscribed)}catch(err){}subscribed=null}try{subscribeActive()}catch(err){}}
+    saveChats();renderAll();toast('Chat deleted');
+    if(account)authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id}).catch(function(){});
+  }));
   document.body.appendChild(menu);
   var r=btn.getBoundingClientRect(),mw=menu.offsetWidth,mh=menu.offsetHeight;
   var x=Math.min(r.right-mw,window.innerWidth-mw-10);x=Math.max(10,x);
