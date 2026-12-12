@@ -230,7 +230,7 @@ html[data-theme="light"] button#sendBtn{background:#141416!important;color:#fff!
 <div id="attachPreview"></div>
 <div id="moreToolsPanel" aria-label="More tools"><div class="mtHead"><span>More tools</span><button type="button" class="mtClose" id="mtClose" aria-label="Close">✕</button></div><div class="mtGrid"><button type="button" data-tool="Website" data-prompt="Make a website: ">Website</button><button type="button" data-tool="Pic" data-prompt="Make a picture: ">Pic</button><button type="button" data-tool="Video" data-prompt="Make a video: ">Video</button><button type="button" data-tool="Roblox Story" data-prompt="Make a Roblox Story video for me. First ask me to choose the voice: 1) I will upload my own voice audio (MP3/WAV) here, or 2) use the free voice — Rolox Rant on Arham Tool Box, pitch +1, speed 1.2. Then ask my story idea (or give me story ideas to pick from). Build it classic blocky R6 style only — never rounded or chibi characters. Vertical 1080x1920, strong hook in the first 2 seconds, hooks through the whole story, visuals matching every spoken word shot by shot, low background music under the voice, no lip-sync, no click sound effects, emotional call-to-action at the very end. Show me the full script first, then stills for approval, render only after I say yes, and attach the finished video in this chat. My story idea: ">Roblox Story</button><button type="button" data-tool="PDF / Docs" data-prompt="Make a PDF / document: ">PDF / Docs</button><button type="button" data-tool="Game" data-prompt="Make a game: ">Game</button><button type="button" data-tool="App" data-prompt="Make an app: ">App</button><button type="button" data-tool="Song" data-prompt="Make a song: ">Song</button><button type="button" data-tool="Resume" data-prompt="Make my resume: ">Resume</button><button type="button" data-tool="Logo" data-prompt="Make a logo: ">Logo</button><button type="button" data-tool="Slides" data-prompt="Make a presentation: ">Slides</button><button type="button" data-tool="Voice" data-prompt="Make a voiceover: ">Voice</button><button type="button" data-tool="Spreadsheet" data-prompt="Make a spreadsheet: ">Spreadsheet</button><button type="button" data-tool="Thumbnail" data-prompt="Make a thumbnail: ">Thumbnail</button><button type="button" data-tool="Story" data-prompt="Write a story: ">Story</button><button type="button" data-tool="Code" data-prompt="Write code: ">Code</button><button type="button" data-tool="Translator" data-prompt="Translate: ">Translator</button><button type="button" data-tool="Writer" data-prompt="Write: ">Writer</button><button type="button" data-tool="Summarizer" data-prompt="Summarize: ">Summarizer</button><button type="button" data-tool="Transcribe" data-prompt="Transcribe this: ">Transcribe</button><button type="button" data-tool="MCP Tools" data-prompt="Use MCP tool: ">MCP Tools</button></div></div>
 <div class="composer">
-<button class="iconBtn" id="attachBtn" type="button" aria-label="Attach image or video" title="Attach image / video"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="fileInput" accept="image/*,video/*,audio/*,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.csv,.json,.doc,.docx" multiple aria-label="Upload file" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"><textarea id="composer" rows="1" maxlength="2000" placeholder="Message Arham AI…"></textarea>
+<button class="iconBtn" id="attachBtn" type="button" aria-label="Attach image or video" title="Attach image / video"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><input type="file" id="fileInput" accept="image/*,video/*,audio/*,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.csv,.json,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.zip,.odt,.ods,.rtf" multiple aria-label="Upload file" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden"><textarea id="composer" rows="1" maxlength="2000" placeholder="Message Arham AI…"></textarea>
 <button class="iconBtn" id="micBtn" type="button" aria-label="Voice input" title="Speak" style="width:auto;padding:0 14px;border-radius:999px;font-size:13px;font-weight:700"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3"/></svg></button><button class="sendBtn" id="sendBtn" type="button" aria-label="Send"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></button>
 </div>
 <div class="composerNote">Arham AI can make mistakes. Check important work.</div>
@@ -264,7 +264,7 @@ html[data-theme="light"] button#sendBtn{background:#141416!important;color:#fff!
 <div id="attachMenu">
 <button type="button" data-kind="image/*"><span>▣</span><span>Upload image<small>Logo, photos, screenshots</small></span></button>
 <button type="button" data-kind="video/*"><span>▷</span><span>Upload video<small>Reference or product video</small></span></button>
-<button type="button" data-kind="image/*,video/*,audio/*,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.csv,.json,.doc,.docx"><span>＋</span><span>Add files<small>Images, video, voice audio, PDF, text files</small></span></button>
+<button type="button" data-kind="image/*,video/*,audio/*,.mp3,.wav,.m4a,.ogg,.pdf,.txt,.md,.csv,.json,.doc,.docx,.xlsx,.xls,.ppt,.pptx,.zip,.odt,.ods,.rtf"><span>＋</span><span>Add files<small>Images, video, voice, PDF, Excel, Word, zip</small></span></button>
 <button type="button" id="moreToolsBtn"><span>＋</span><span>More tools<small>Website, pic, video, PDF and more</small></span></button>
 </div>
 <script>
@@ -396,17 +396,23 @@ function renderThread(){
   const bub=document.createElement('div');bub.className='bubble';
   if(m.attach){let atts=[];try{const p=JSON.parse(m.attach);atts=Array.isArray(p)?p:[{data:m.attach}]}catch(e){atts=[{data:m.attach}]}
    atts.forEach(o=>{const src=typeof o==='string'?o:(o&&o.data)||'';const nm=(o&&o.name)||'file';
+    const isAud=src.startsWith('data:audio')||/^https:\/\/[^\s]+\.(mp3|wav|m4a|ogg)(\?|#|$)/i.test(src)||/\.(mp3|wav|m4a|ogg)$/i.test(nm);
     const isVid=src.startsWith('data:video')||/^https:\/\/[^\s]+\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(src);
     const isImg=src.startsWith('data:image')||/^https:\/\/[^\s]+\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(src);
-    if(isVid||isImg){const md=document.createElement(isVid?'video':'img');md.src=src;
+    if(isAud&&/^(data:|https:\/\/)/.test(src)){const au=document.createElement('audio');au.src=src;au.controls=true;au.preload='metadata';au.className='attAud';bub.appendChild(au);
+     const dl=document.createElement('a');dl.href=src;dl.className='attFile';dl.download=/\.(mp3|wav|m4a|ogg)$/i.test(nm)?nm:'audio.mp3';
+     if(/^https:/.test(src)){dl.target='_blank';dl.rel='noopener'}dl.textContent='\u2B07 '+dl.download;bub.appendChild(dl)}
+    else if(isVid||isImg){const md=document.createElement(isVid?'video':'img');md.src=src;
      md.className=isVid?'attVid':'attImg';
      if(isVid){md.controls=true;md.playsInline=true;md.preload='none'}else{md.decoding='async';md.loading='lazy'}
      bub.appendChild(md)}
-    else if(/^data:application\/pdf(;[^,]*)?;base64,/i.test(src)||/^https:\/\/[^\s]+\.pdf(\?|#|$)/i.test(src)||/\.pdf$/i.test(nm)&&/^(data:|https:\/\/)/.test(src)){
+    else if(/^(data:|https:\/\/)/.test(src)&&(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods|epub)$/i.test(nm)||/^data:(application\/(pdf|zip|octet-stream|json|rtf|msword|vnd\.)|text\/(csv|plain|markdown))/.test(src)||/^https:\/\/[^\s]+\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods|epub)(\?|#|$)/i.test(src))){
      const a=document.createElement('a');a.href=src;a.className='attFile attPdf';
-     a.download=/\.pdf$/i.test(nm)?nm:'document.pdf';
+     const extM=/\.([a-z0-9]+)$/i.exec(nm);let ext=extM?extM[1].toUpperCase():'FILE';
+     if(ext==='FILE'){const um=/\.([a-z0-9]+)(\?|#|$)/i.exec(src);if(um)ext=um[1].toUpperCase()}
+     a.download=extM?nm:('file.'+ext.toLowerCase());
      if(/^https:/.test(src)){a.target='_blank';a.rel='noopener'}
-     const badge=document.createElement('span');badge.className='pdfBadge';badge.textContent='PDF';
+     const badge=document.createElement('span');badge.className='pdfBadge fileBadge';badge.dataset.ext=ext;badge.textContent=ext;
      const meta=document.createElement('span');meta.className='pdfMeta';
      const nameEl=document.createElement('b');nameEl.textContent=a.download;
      const sizeEl=document.createElement('small');
@@ -570,6 +576,9 @@ function sendMessage(text){
   mid:'m-'+Math.random().toString(36).slice(2,12),ts:Date.now(),
   name:account?account.name||'':'',email:account?account.email:'',token:account?account.token:'',contact:account?account.email:''});
  pendingAttach='';$('attachPreview').innerHTML='';
+ /* Server deducts tokens when the message lands; refresh the pill so the
+    balance visibly drops instead of looking stuck until reload. */
+ setTimeout(refreshStatus,1200);setTimeout(refreshStatus,4000);
 }
 function autoGrow(){const c=$('composer');const v=c.value;if(v.length<40&&v.indexOf('\n')<0){if(c.dataset.ag1)return;c.dataset.ag1='1';c.style.height='';return}delete c.dataset.ag1;c.style.height='auto';c.style.height=Math.min(c.scrollHeight,150)+'px'}
 $('composer').addEventListener('input',autoGrow);
@@ -647,8 +656,8 @@ $('fileInput').onchange=async()=>{const files=[...$('fileInput').files];if(!file
  for(const f of files){
   if(f.type.startsWith('image/')&&f.size>2*1024*1024){alert(f.name+' is over 2 MB — pics max 2 MB each.');$('fileInput').value='';return}
   if(f.type.startsWith('video/')&&f.size>20*1024*1024){alert(f.name+' is over 20 MB — video max 20 MB.');$('fileInput').value='';return}
-  if((f.type==='application/pdf'||/\.pdf$/i.test(f.name))&&f.size>1024*1024){alert(f.name+' is over 1 MB — PDF max 1 MB.');$('fileInput').value='';return}
-  if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')&&f.size>2*1024*1024){alert(f.name+' is over 2 MB — files max 2 MB.');$('fileInput').value='';return}}
+  if(f.type.startsWith('audio/')&&f.size>2*1024*1024){alert(f.name+' is over 2 MB — voice audio max 2 MB.');$('fileInput').value='';return}
+  if(!f.type.startsWith('image/')&&!f.type.startsWith('video/')&&!f.type.startsWith('audio/')&&f.size>800*1024){alert(f.name+' is over 800 KB — files max 800 KB.');$('fileInput').value='';return}}
  const out=[];
  for(const f of files){
   try{
@@ -666,7 +675,7 @@ $('fileInput').onchange=async()=>{const files=[...$('fileInput').files];if(!file
   }catch(e){alert(f.name+' could not be read — please try JPG/PNG or a shorter video.');$('fileInput').value='';return}
  }
  try{var prev=pendingAttach?JSON.parse(pendingAttach):[];if(!Array.isArray(prev))prev=[prev];pendingAttach=JSON.stringify(prev.concat(out))}catch(e){pendingAttach=JSON.stringify(out)};
- $('attachPreview').innerHTML=JSON.parse(pendingAttach).map(o=>'<span class="att">'+(o.data.startsWith('data:video')?'<video src="'+o.data+'" muted></video>':o.data.startsWith('data:image')?'<img src="'+o.data+'">':(o.data.startsWith('data:application/pdf')||/\.pdf$/i.test(o.name||''))?'<span class="pdfBadge">PDF</span>':'📎 ')+o.name.replace(/[<>&]/g,'')+'</span>').join(' ')+' <button type="button" onclick="pendingAttach=\'\';document.getElementById(\'attachPreview\').innerHTML=\'\'">×</button>';
+ $('attachPreview').innerHTML=JSON.parse(pendingAttach).map(o=>'<span class="att">'+(o.data.startsWith('data:video')?'<video src="'+o.data+'" muted></video>':o.data.startsWith('data:image')?'<img src="'+o.data+'">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+(o.name.split('.').pop()||'').toUpperCase()+'">'+(o.name.split('.').pop()||'FILE').toUpperCase()+'</span>':'📎 ')+o.name.replace(/[<>&]/g,'')+'</span>').join(' ')+' <button type="button" onclick="pendingAttach=\'\';document.getElementById(\'attachPreview\').innerHTML=\'\'">×</button>';
  $('fileInput').value='';$('composer').focus()};
 let micRec=null;$('micBtn').onclick=()=>{if(micRec){try{micRec.stop()}catch(e){}return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){alert('Voice input is not supported in this browser — try Chrome.');return}
@@ -865,19 +874,22 @@ function scan(){var th=document.getElementById('thread');if(!th)return;
   else if(/\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(href)){
    a.dataset.media='1';var v=document.createElement('video');v.src=href;v.controls=true;
    v.playsInline=true;v.preload='metadata';v.className='attVid';a.replaceWith(v)}
-  else if(/\.pdf(\?|#|$)/i.test(href)){
-   a.dataset.media='1';var nm='document.pdf';
-   try{var last=decodeURIComponent(new URL(href).pathname.split('/').pop()||'');if(/\.pdf$/i.test(last))nm=last}catch(e){}
+  else if(/\.(mp3|wav|m4a|ogg)(\?|#|$)/i.test(href)){
+   a.dataset.media='1';var au=document.createElement('audio');au.src=href;au.controls=true;
+   au.preload='metadata';au.className='attAud';a.replaceWith(au)}
+  else if(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods|epub)(\?|#|$)/i.test(href)){
+   a.dataset.media='1';var nm='file';var ext='FILE';
+   try{var last=decodeURIComponent(new URL(href).pathname.split('/').pop()||'');if(/\.[a-z0-9]+$/i.test(last)){nm=last;ext=last.split('.').pop().toUpperCase()}}catch(e){}
    var chip=document.createElement('a');chip.href=href;chip.target='_blank';chip.rel='noopener';
    chip.className='attFile attPdf';chip.download=nm;chip.title='Download '+nm;
-   chip.innerHTML='<span class="pdfBadge">PDF</span><span class="pdfMeta"><b></b><small>Tap to download</small></span><span class="pdfDl" aria-hidden="true">\u2193</span>';
+   chip.innerHTML='<span class="pdfBadge fileBadge" data-ext="'+ext+'">'+ext+'</span><span class="pdfMeta"><b></b><small>Tap to download</small></span><span class="pdfDl" aria-hidden="true">\u2193</span>';
    chip.querySelector('b').textContent=nm;a.replaceWith(chip)}});
  /* No fake "attached" claim: if an AI message says a pic/video is attached
     but the bubble holds no media and no link, say so honestly under it. */
  th.querySelectorAll('.msgRow:not(.me) .bubble').forEach(function(b){
-  var has=b.querySelector('img,video,a[href]');
+  var has=b.querySelector('img,video,audio,a[href]');
   var note=b.querySelector('.fakeAttachNote');
-  var claim=/\b(attached|attachment)\b/i.test(b.textContent)&&/\b(video|pic|picture|image|photo|file|pdf|document)\b/i.test(b.textContent);
+  var claim=/\b(attached|attachment)\b/i.test(b.textContent)&&/\b(video|pic|picture|image|photo|file|pdf|document|spreadsheet|excel|xlsx|csv|docx|zip|presentation|slides|song|voiceover|voice|audio|mp3|wav)\b/i.test(b.textContent);
   if(claim&&!has&&!note){var n=document.createElement('div');n.className='fakeAttachNote';
    n.textContent='\u26A0 No file was actually attached to this message.';b.appendChild(n)}
   else if((!claim||has)&&note)note.remove()})}
@@ -1029,6 +1041,7 @@ html[data-theme="light"] .msgRow.me .bubble a{color:#7db4ff!important}
 .msgRow .bubble .attImg,.msgRow .bubble>span>img{display:block!important;width:min(320px,100%)!important;max-width:100%!important;height:auto!important;border-radius:14px!important;cursor:zoom-in}
 .msgRow.me .bubble .attImg{width:min(260px,100%)!important}
 .msgRow .bubble .attVid{display:block!important;width:min(360px,100%)!important;max-width:100%!important;border-radius:14px!important}
+.attAud{display:block;width:min(320px,100%);max-width:100%;margin:2px 0 8px}
 .msgRow .bubble>span:has(>img){display:flex!important;flex-direction:column!important;gap:8px}
 #picLightbox{position:fixed;inset:0;z-index:500;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.92);padding:18px;box-sizing:border-box}
 #picLightbox.open{display:flex}
@@ -1508,7 +1521,7 @@ function renderAttachPreview(){
  if(!list.length){ap.innerHTML='';return}
  ap.innerHTML=list.map(function(o){
   var d=String(o.data||'');
-  var media=d.startsWith('data:video')?'<video src="'+d+'" muted></video>':d.startsWith('data:image')?'<img src="'+d+'" alt="">':(d.startsWith('data:application/pdf')||/\.pdf$/i.test(o.name||''))?'<span class="pdfBadge">PDF</span>':'📎 ';
+  var media=d.startsWith('data:video')?'<video src="'+d+'" muted></video>':d.startsWith('data:image')?'<img src="'+d+'" alt="">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+escName((o.name.split('.').pop()||'').toUpperCase())+'">'+escName((o.name.split('.').pop()||'FILE').toUpperCase())+'</span>':'📎 ';
   return '<span class="att">'+media+escName(o.name||'file')+'</span>';
  }).join('');
  paintRemoveButtons();
@@ -1776,8 +1789,8 @@ async function attachFiles(files){
  for(var i=0;i<files.length;i++){var f=files[i],t=f.type||'';
   if(t.indexOf('image/')===0&&f.size>2*1024*1024){alert((f.name||'Pasted pic')+' is over 2 MB \u2014 pics max 2 MB each.');return false}
   if(t.indexOf('video/')===0&&f.size>20*1024*1024){alert((f.name||'Pasted video')+' is over 20 MB \u2014 video max 20 MB.');return false}
-  if((t==='application/pdf'||/\.pdf$/i.test(f.name||''))&&f.size>1024*1024){alert((f.name||'Pasted PDF')+' is over 1 MB \u2014 PDF max 1 MB.');return false}
-  if(t.indexOf('image/')!==0&&t.indexOf('video/')!==0&&f.size>2*1024*1024){alert((f.name||'Pasted file')+' is over 2 MB \u2014 files max 2 MB.');return false}}
+  if(t.indexOf('audio/')===0&&f.size>2*1024*1024){alert((f.name||'Pasted audio')+' is over 2 MB \u2014 voice audio max 2 MB.');return false}
+  if(t.indexOf('image/')!==0&&t.indexOf('video/')!==0&&t.indexOf('audio/')!==0&&f.size>800*1024){alert((f.name||'Pasted file')+' is over 800 KB \u2014 files max 800 KB.');return false}}
  var out;
  try{out=await Promise.all(files.map(readFile))}
  catch(e){alert('That file could not be read \u2014 please try JPG/PNG or a shorter video.');return false}
@@ -1786,7 +1799,7 @@ async function attachFiles(files){
  if(ap)ap.innerHTML=JSON.parse(pendingAttach).map(function(o){
   var d=String(o.data||'');
   var media=d.indexOf('data:video')===0?'<video src="'+d+'" muted></video>'
-   :d.indexOf('data:image')===0?'<img src="'+d+'" alt="">':(d.indexOf('data:application/pdf')===0||/\.pdf$/i.test(o.name||''))?'<span class="pdfBadge">PDF</span>':'\u{1F4CE} ';
+   :d.indexOf('data:image')===0?'<img src="'+d+'" alt="">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+String(o.name.split('.').pop()||'').toUpperCase().replace(/[<>&"]/g,'')+'">'+String(o.name.split('.').pop()||'FILE').toUpperCase().replace(/[<>&"]/g,'')+'</span>':'\u{1F4CE} ';
   return '<span class="att">'+media+String(o.name||'file').replace(/[<>&"]/g,'')+'</span>'}).join('');
  composer.focus();
  composer.dispatchEvent(new Event('input',{bubbles:true}));
@@ -1829,6 +1842,12 @@ document.addEventListener('drop',function(e){
 .msgRow .bubble .attPdf{display:flex!important;align-items:center;gap:11px;max-width:min(340px,100%);margin:2px 0 8px;padding:11px 13px;border:1px solid var(--line,#333);border-radius:14px;background:color-mix(in srgb,currentColor 6%,transparent);color:inherit!important;text-decoration:none!important;box-sizing:border-box}
 .msgRow .bubble .attPdf:hover{background:color-mix(in srgb,var(--fg,#fff) 11%,transparent)}
 .pdfBadge{flex:none;display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 5px;border-radius:9px;background:#e5322d;color:#fff;font-size:11px;font-weight:800;letter-spacing:.4px;box-sizing:border-box}
+.fileBadge[data-ext="XLSX"],.fileBadge[data-ext="XLS"],.fileBadge[data-ext="CSV"],.fileBadge[data-ext="ODS"]{background:#1d7a43}
+.fileBadge[data-ext="DOCX"],.fileBadge[data-ext="DOC"],.fileBadge[data-ext="ODT"]{background:#2456c8}
+.fileBadge[data-ext="PPTX"],.fileBadge[data-ext="PPT"]{background:#c75109}
+.fileBadge[data-ext="ZIP"],.fileBadge[data-ext="EPUB"]{background:#8a6d1a}
+.fileBadge[data-ext="TXT"],.fileBadge[data-ext="MD"],.fileBadge[data-ext="RTF"]{background:#55565c}
+.fileBadge[data-ext="JSON"]{background:#6d3fc0}
 #attachPreview .pdfBadge{min-width:30px;height:24px;border-radius:6px;font-size:9.5px}
 .msgRow .bubble .attPdf .pdfMeta{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
 .msgRow .bubble .attPdf .pdfMeta b{font-size:13.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1932,4 +1951,31 @@ var lastPaid=window.__arhamPaid();
 setInterval(function(){var p=window.__arhamPaid();if(p!==lastPaid){lastPaid=p;if(panel.classList.contains('open'))render()}},800);
 })();
 </script>
+<style id="animated-crown-logo-css">
+/* ===== Animated crown logo: subtle premium sheen + float =====
+   Transform/opacity only. A soft light sweep crosses the crown every
+   few seconds; the welcome mark floats gently with a breathing glow.
+   Layout/size untouched, so no glitch or shift. */
+.side .logo>span,.welcome .kicker,.msgRow:not(.me) .avatar,.thinkAvatar{position:relative!important;isolation:isolate}
+.side .logo>span::after,.welcome .kicker::after,.msgRow:not(.me) .avatar::after,.thinkAvatar::after{content:""!important;display:block!important;position:absolute;inset:-25% -70%;z-index:2;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.30) 50%,transparent 58%);transform:translateX(-75%);animation:crownSheen 7s ease-in-out infinite backwards}
+.welcome .kicker::after{animation-duration:5.5s;animation-delay:.8s}
+.msgRow:not(.me) .avatar::after{animation-duration:9s}
+.thinkAvatar::after{animation-duration:2.8s}
+@keyframes crownSheen{0%,55%{transform:translateX(-75%)}78%,100%{transform:translateX(75%)}}
+/* Welcome mark: gentle float + breathing glow */
+.welcome .kicker{animation:crownFloat 6s ease-in-out infinite!important;will-change:transform}
+@keyframes crownFloat{0%,100%{transform:translateY(0);box-shadow:inset 0 0 0 1px rgba(255,255,255,.10),0 10px 34px rgba(255,255,255,.07)}50%{transform:translateY(-3px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 16px 42px rgba(255,255,255,.13)}}
+/* Sidebar mark: soft lift on hover */
+.side .logo>span{transition:transform .35s cubic-bezier(.2,.8,.2,1)!important;will-change:transform}
+.side .logo:hover>span{transform:translateY(-1px) scale(1.045)}
+/* Chat avatar crown: barely-there breathing zoom */
+.msgRow:not(.me) .avatar .arhamMark{animation:crownBreath 8s ease-in-out infinite!important;will-change:transform}
+@keyframes crownBreath{0%,100%{transform:scale(1.03)}50%{transform:scale(1.075)}}
+@media (prefers-reduced-motion:reduce){
+ .side .logo>span::after,.welcome .kicker::after,.msgRow:not(.me) .avatar::after,.thinkAvatar::after,
+ .welcome .kicker,.msgRow:not(.me) .avatar .arhamMark{animation:none!important}
+ .side .logo>span{transition:none!important}
+ .side .logo:hover>span{transform:none}
+}
+</style>
 <script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
