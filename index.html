@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="UTF-8"><script id="theme-prepaint">try{document.documentElement.dataset.theme=localStorage.getItem('cw-theme2')||'dark';var _sw=parseInt(localStorage.getItem('cw-sideW')||'',10);if(_sw>=200&&_sw<=440)document.documentElement.style.setProperty('--sideW',_sw+'px','important')}catch(e){document.documentElement.dataset.theme='dark'}setTimeout(function(){if(document.body)document.body.classList.add('ready')},5000)</script><style>html{background:#000}html[data-theme="light"]{background:#f4f4f6}body{opacity:0}body.ready{opacity:1}</style>
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://accounts.google.com https: blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' wss://broker.emqx.io:8084 https://accounts.google.com https:; frame-src https://accounts.google.com https:; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"><link rel="preconnect" href="https://unpkg.com" crossorigin><link rel="preconnect" href="https://accounts.google.com" crossorigin><link rel="preconnect" href="https://broker.emqx.io:8084" crossorigin>
@@ -377,7 +376,7 @@ function renderThread(){
    b.onclick=()=>{if(!c[1]){const mb=document.getElementById('moreToolsBtn');const mp=document.getElementById('moreToolsPanel');if(mp&&!mp.classList.contains('open')&&mb)mb.click();return}const cp=$('composer');cp.value=c[1];cp.focus();cp.dispatchEvent(new Event('input',{bubbles:true}));autoGrow()};box.appendChild(b)}
   frag.appendChild(w);
  }
- for(const m of thread){
+ for(const m of thread.slice(-60)){
   if(m.from==='auto'){const d=document.createElement('div');d.className='sysNote';d.textContent=m.text;frag.appendChild(d);continue}
   const row=document.createElement('div');row.className='msgRow'+(m.from==='visitor'?' me':'');
   const av=document.createElement('div');av.className='avatar';
@@ -389,7 +388,7 @@ function renderThread(){
     const isImg=src.startsWith('data:image')||/^https:\/\/[^\s]+\.(png|jpe?g|gif|webp|avif|svg)(\?|#|$)/i.test(src);
     if(isVid||isImg){const md=document.createElement(isVid?'video':'img');md.src=src;
      md.className=isVid?'attVid':'attImg';
-     if(isVid){md.controls=true;md.playsInline=true;md.preload='metadata'}else md.decoding='async';
+     if(isVid){md.controls=true;md.playsInline=true;md.preload='none'}else{md.decoding='async';md.loading='lazy'}
      bub.appendChild(md)}
     else if(/^data:application\/pdf(;[^,]*)?;base64,/i.test(src)||/^https:\/\/[^\s]+\.pdf(\?|#|$)/i.test(src)||/\.pdf$/i.test(nm)&&/^(data:|https:\/\/)/.test(src)){
      const a=document.createElement('a');a.href=src;a.className='attFile attPdf';
@@ -432,7 +431,7 @@ function renderLock(){
 function renderAll(){renderAccount();renderChatList();loadThread();renderThread()}
 let client=null,connected=false,subscribed=null;const outbox=[],authWaiters={};
 function connect(){
- if(typeof mqtt==='undefined'){setTimeout(connect,1500);return}
+ if(typeof mqtt==='undefined'){setTimeout(connect,250);return}
  client=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'cw-'+Math.random().toString(36).slice(2,12),reconnectPeriod:4000,connectTimeout:15000});
  client.on('connect',()=>{connected=true;subscribed=null;subscribeActive();
   while(outbox.length){const[t,p]=outbox.shift();client.publish(t,p,{qos:1})}});
@@ -474,7 +473,7 @@ function authRequest(data){return new Promise((resolve,reject)=>{
  const sub=()=>{if(dead)return;
   if(client&&connected)client.subscribe('fwg1/authout/'+reqId,{qos:1},()=>{
    if(!dead)client.publish('fwg1/auth/'+reqId,JSON.stringify(data),{qos:1})});
-  else setTimeout(sub,600)};
+  else setTimeout(sub,150)};
  sub();
 })}
 let pendingFirstMessage=null,newChatBusy=false;
@@ -599,7 +598,7 @@ async function refreshStatus(){
   else if(res.error==='login required')sessionExpired()}catch(e){}
 }
 loadChats();/*drop-empty-chats: blank window creates no chat, so any untitled chat with no messages is a legacy empty entry*/(function(){chats=chats.filter(c=>{const emptyTitle=!c.title||c.title==='New website chat'||c.title==='New chat';if(!emptyTitle)return true;try{const th=JSON.parse(localStorage.getItem('cw-thread-'+c.id)||'[]');return Array.isArray(th)&&th.length>0}catch(e){return false}});if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null;saveChats()})();
-renderAll();connect();refreshStatus();syncChats();
+renderAll();connect();setTimeout(refreshStatus,400);setTimeout(syncChats,1200);
 setInterval(renderLock,60000);
 // FEATURES JS
 
