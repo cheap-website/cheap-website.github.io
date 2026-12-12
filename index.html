@@ -10,7 +10,7 @@
 <meta property="og:description" content="Unlimited chats, 100 free tokens. Ask anything — special in everything — websites, pics, videos, PDFs and more. $4.99 = 1 month unlimited.">
 <meta property="og:image" content="https://arham-ai-studio.github.io/og.png?v=2"><meta name="twitter:card" content="summary_large_image"><meta property="og:type" content="website"><meta property="og:url" content="https://arham-ai-studio.github.io/">
 <meta name="description" content="Ask anything. Special in everything — websites, pics, videos, PDFs and more — preview before you say yes. 100 free tokens, $4.99 = 1 month unlimited.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='12' fill='%23161616'/%3E%3Ctext x='24' y='32' font-family='Arial' font-size='24' font-weight='bold' fill='%23ececec' text-anchor='middle'%3EA%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='13' fill='%23f2f2f5'/%3E%3Cpath d='M24 7 40 39h-7l-2.6-6H17.6L15 39H8L24 7Zm0 12-3.6 8.4h7.2L24 19Z' fill='%230a0a0c'/%3E%3Ccircle cx='38' cy='9' r='2.6' fill='%23888'/%3E%3C/svg%3E">
 
 
 
@@ -867,17 +867,20 @@ lastSig=sig();
 
 /* ---- Connectors: functional connect flow UI ---- */
 var CONN=[
- {id:'gmail',name:'Gmail',icon:'G',desc:'Read & draft email in chat',prompt:'Use Gmail: '},
- {id:'drive',name:'Google Drive',icon:'D',desc:'Find & use your files',prompt:'Use Google Drive: '},
- {id:'calendar',name:'Calendar',icon:'C',desc:'Check & plan your schedule',prompt:'Use Calendar: '},
- {id:'whatsapp',name:'WhatsApp',icon:'W',desc:'Draft & plan messages',prompt:'Use WhatsApp: '},
- {id:'youtube',name:'YouTube',icon:'Y',desc:'Titles, scripts & channel help',prompt:'Use YouTube: '},
- {id:'github',name:'GitHub',icon:'GH',desc:'Code, repos & issues help',prompt:'Use GitHub: '}
+ {id:'gmail',name:'Gmail',icon:'G',desc:'Read email in chat — Google permission',prompt:'Use Gmail: ',scope:'https://www.googleapis.com/auth/gmail.readonly',test:'https://gmail.googleapis.com/gmail/v1/users/me/profile'},
+ {id:'drive',name:'Google Drive',icon:'D',desc:'Find & use your files — Google permission',prompt:'Use Google Drive: ',scope:'https://www.googleapis.com/auth/drive.readonly',test:'https://www.googleapis.com/drive/v3/about?fields=user'},
+ {id:'calendar',name:'Calendar',icon:'C',desc:'Check your schedule — Google permission',prompt:'Use Calendar: ',scope:'https://www.googleapis.com/auth/calendar.readonly',test:'https://www.googleapis.com/calendar/v3/users/me/calendarList?maxResults=1'},
+ {id:'whatsapp',name:'WhatsApp',icon:'W',desc:'Coming soon — abhi connect nahi hota',prompt:'Use WhatsApp: ',soon:true},
+ {id:'youtube',name:'YouTube',icon:'Y',desc:'Your channel — Google permission',prompt:'Use YouTube: ',scope:'https://www.googleapis.com/auth/youtube.readonly',test:'https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true'},
+ {id:'github',name:'GitHub',icon:'GH',desc:'Coming soon — abhi connect nahi hota',prompt:'Use GitHub: ',soon:true}
 ];
 var NAMES={};CONN.forEach(function(c){NAMES[c.name]=c});
 function acct(){try{return JSON.parse(localStorage.getItem('fwg-account')||'null')}catch(e){return null}}
 function storeKey(){var a=acct();return 'fwg-connectors-'+(a?a.email:'guest')}
-function load(){try{return JSON.parse(localStorage.getItem(storeKey())||'{}')}catch(e){return{}}}
+function load(){try{var v=JSON.parse(localStorage.getItem(storeKey())||'{}'),changed=false;Object.keys(v).forEach(function(k){if(!v[k]||v[k].verified!==true||!v[k].expiresAt||v[k].expiresAt<Date.now()){delete v[k];changed=true}});if(changed)localStorage.setItem(storeKey(),JSON.stringify(v));return v}catch(e){return{}}}
+function tokKey(id){return 'fwg-conn-token-'+id}
+function getTok(id){try{return sessionStorage.getItem(tokKey(id))}catch(e){return null}}
+function api(id,url){var t=getTok(id);if(!t)return Promise.reject(new Error('Connect dobara karo — permission expire ho gayi.'));return fetch(url,{headers:{Authorization:'Bearer '+t}}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw new Error((j.error&&(j.error.message||j.error.status))||('Google error '+r.status));return j})})}
 function save(v){try{localStorage.setItem(storeKey(),JSON.stringify(v))}catch(e){}paintChips()}
 function paintChips(){var st=load();document.querySelectorAll('#moreToolsPanel button[data-tool]').forEach(function(b){var c=NAMES[b.dataset.tool];if(c){b.dataset.connector=c.id;b.classList.toggle('connected',!!st[c.id])}})}
 var modal=document.createElement('div');modal.id='connModal';modal.setAttribute('role','dialog');modal.setAttribute('aria-label','Connectors');
@@ -890,7 +893,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 function openList(){
  var st=load(),a=acct();
  sheet.innerHTML='<button type="button" class="connClose" aria-label="Close">✕</button><h2>Connectors</h2><p class="connSub">Connect your apps, then ask Arham AI to use them in chat.'+(a?' Signed in as <b>'+esc(a.email)+'</b>.':' Sign in first, then connect.')+'</p>'+
- CONN.map(function(c){return '<button type="button" class="connRow" data-open="'+c.id+'"><span class="connIcon">'+c.icon+'</span><span class="connMeta"><b>'+c.name+'</b><small>'+c.desc+'</small></span><span class="connState'+(st[c.id]?' on':'')+'">'+(st[c.id]?'Connected':'Connect')+'</span></button>'}).join('')+
+ CONN.map(function(c){return '<button type="button" class="connRow" data-open="'+c.id+'"><span class="connIcon">'+c.icon+'</span><span class="connMeta"><b>'+c.name+'</b><small>'+c.desc+'</small></span><span class="connState'+(st[c.id]?' on':'')+'">'+(st[c.id]?'Connected':c.soon?'Soon':'Connect')+'</span></button>'}).join('')+
  '<p class="connNote">You stay in control — disconnect any time. Arham AI asks before using your data.</p>';
  sheet.querySelector('.connClose').onclick=close;
  sheet.querySelectorAll('[data-open]').forEach(function(b){b.onclick=function(){openOne(b.dataset.open)}});
@@ -902,21 +905,55 @@ function openOne(id){
  var step=on?3:(a?2:1);
  sheet.innerHTML='<button type="button" class="connClose" aria-label="Close">✕</button><h2>'+(on?'✓ ':'')+c.name+'</h2><p class="connSub">'+c.desc+'</p>'+
  '<div class="connSteps"><i class="'+(step>=1?'on':'')+'"></i><i class="'+(step>=2?'on':'')+'"></i><i class="'+(step>=3?'on':'')+'"></i></div>'+
- (on?'<p class="connSub">Connected'+(a?' as <b>'+esc(a.email)+'</b>':'')+'. Ab chat me bolo, Arham AI '+c.name+' use karega.</p><button type="button" class="connBtn" id="connUse">Use '+c.name+' in chat</button><button type="button" class="connBtn ghost" id="connOff">Disconnect</button>'
+ (c.soon?'<p class="connSub">Ye connector abhi real connect nahi hota Boss — sirf naam dikhana band kar dia. Gmail, Drive, Calendar aur YouTube Google permission se asal connect hote hain.</p>'
+ :on?'<p class="connSub">Connected'+(a?' as <b>'+esc(a.email)+'</b>':'')+' — Google ne verify kia. Use dabao ge to latest items chat box me aayenge, bhejna tumhare haath me hoga.</p><button type="button" class="connBtn" id="connUse">Use '+c.name+' in chat</button><button type="button" class="connBtn ghost" id="connOff">Disconnect</button>'
  :!a?'<p class="connSub"><b>Step 1:</b> Sign in with Google. <b>Step 2:</b> Tap Connect. Bas.</p><button type="button" class="connBtn" id="connLogin">Continue with Google</button>'
  :'<p class="connSub">Connect <b>'+c.name+'</b> for <b>'+esc(a.email)+'</b>?</p><button type="button" class="connBtn" id="connGo">Connect '+c.name+'</button>')+
- '<button type="button" class="connBtn ghost" id="connBack">← All connectors</button><p class="connNote">Connection is saved for your account on this device. Disconnect any time.</p>';
+ '<button type="button" class="connBtn ghost" id="connBack">← All connectors</button><p class="connNote" id="connErr" style="color:#ff7a7a"></p><p class="connNote">Asal Google permission screen khulegi. Permission mile aur Google verify kare tabhi Connected likha aayega — warna nahi.</p>';
  sheet.querySelector('.connClose').onclick=close;
  sheet.querySelector('#connBack').onclick=openList;
  var login=sheet.querySelector('#connLogin');
  if(login)login.onclick=function(){close();var g=document.getElementById('openAuth')||document.getElementById('googleBtn');if(g)g.click();else{var m=document.getElementById('authModal');if(m)m.classList.add('open')}};
  var go=sheet.querySelector('#connGo');
- if(go)go.onclick=function(){go.disabled=true;go.innerHTML='<span class="connSpin"></span>Connecting…';setTimeout(function(){var s=load();s[id]={email:a?a.email:'',at:Date.now()};save(s);openOne(id)},900)};
+ if(go)go.onclick=function(){
+  var err=sheet.querySelector('#connErr');
+  if(typeof google==='undefined'||!google.accounts||!google.accounts.oauth2){err.textContent='Google permission load nahi hui — page refresh karke dobara try karo.';return}
+  go.disabled=true;go.innerHTML='<span class="connSpin"></span>Google permission khul rahi hai…';
+  var cid=(typeof GOOGLE_CLIENT_ID!=='undefined')?GOOGLE_CLIENT_ID:'565281292622-p8g9bqq4jqfi94oemn2o8cc6atllv5r8.apps.googleusercontent.com';
+  var client=google.accounts.oauth2.initTokenClient({client_id:cid,scope:c.scope,hint:a?a.email:undefined,
+   callback:function(resp){
+    if(!resp||resp.error||!resp.access_token||(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(resp,c.scope))){go.disabled=false;go.textContent='Connect '+c.name;err.textContent='Connect nahi hua: '+((resp&&(resp.error_description||resp.error))||'permission cancel ho gayi.');return}
+    try{sessionStorage.setItem(tokKey(id),resp.access_token)}catch(e){}
+    go.innerHTML='<span class="connSpin"></span>Google se verify ho raha hai…';
+    api(id,c.test).then(function(){
+      var s=load();s[id]={email:a?a.email:'',at:Date.now(),expiresAt:Date.now()+((resp.expires_in||3600)*1000),verified:true,scope:c.scope};save(s);openOne(id);
+    }).catch(function(e){
+      try{sessionStorage.removeItem(tokKey(id))}catch(x){}
+      go.disabled=false;go.textContent='Connect '+c.name;
+      err.textContent='Connected NAHI likha — Google verify fail: '+e.message;
+    });
+   },
+   error_callback:function(e){go.disabled=false;go.textContent='Connect '+c.name;err.textContent='Connect nahi hua: '+((e&&(e.message||e.type))||'permission screen band ho gayi.')}});
+  client.requestAccessToken({prompt:'consent'});
+ };
  var off=sheet.querySelector('#connOff');
- if(off)off.onclick=function(){var s=load();delete s[id];save(s);openOne(id)};
+ if(off)off.onclick=function(){var t=getTok(id);if(t&&typeof google!=='undefined'&&google.accounts&&google.accounts.oauth2)try{google.accounts.oauth2.revoke(t,function(){})}catch(e){}try{sessionStorage.removeItem(tokKey(id))}catch(e){}var s=load();delete s[id];save(s);openOne(id)};
  var use=sheet.querySelector('#connUse');
- if(use)use.onclick=function(){close();var ap=document.getElementById('attachPreview');if(ap)ap.innerHTML='<span class="att">Attached: '+c.name+' · Connected</span>';
-  var i=document.getElementById('composer');if(i){i.value=c.prompt;i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))}};
+ if(use)use.onclick=function(){
+  var err=sheet.querySelector('#connErr');
+  if(!getTok(id)){var s=load();delete s[id];save(s);openOne(id);var e2=sheet.querySelector('#connErr');if(e2)e2.textContent='Permission expire ho gayi thi — dobara Connect karo, phir Use chalega.';return}
+  use.disabled=true;use.innerHTML='<span class="connSpin"></span>'+c.name+' se latest la raha hun…';
+  var job;
+  if(id==='gmail')job=api(id,'https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=5').then(function(j){var ms=j.messages||[];return Promise.all(ms.map(function(m){return api(id,'https://gmail.googleapis.com/gmail/v1/users/me/messages/'+m.id+'?format=metadata&metadataHeaders=Subject&metadataHeaders=From')})).then(function(full){return full.map(function(m){var h={};((m.payload&&m.payload.headers)||[]).forEach(function(x){h[x.name]=x.value});return '- '+(h.Subject||'(no subject)')+' — '+(h.From||'')+' | '+(m.snippet||'')}).join('\n')})});
+  else if(id==='drive')job=api(id,'https://www.googleapis.com/drive/v3/files?pageSize=5&orderBy=modifiedTime%20desc&fields=files(name,mimeType,modifiedTime)').then(function(j){return (j.files||[]).map(function(f){return '- '+f.name+' ('+f.mimeType+')'}).join('\n')});
+  else if(id==='calendar')job=api(id,'https://www.googleapis.com/calendar/v3/calendars/primary/events?maxResults=5&singleEvents=true&orderBy=startTime&timeMin='+encodeURIComponent(new Date().toISOString())).then(function(j){return (j.items||[]).map(function(ev){return '- '+(ev.summary||'(no title)')+' — '+((ev.start&&(ev.start.dateTime||ev.start.date))||'')}).join('\n')});
+  else if(id==='youtube')job=api(id,'https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true').then(function(j){var ch=(j.items||[])[0];if(!ch)return 'Is Google account par YouTube channel nahi mila.';return '- Channel: '+ch.snippet.title+' | Subs: '+ch.statistics.subscriberCount+' | Videos: '+ch.statistics.videoCount+' | Views: '+ch.statistics.viewCount});
+  else job=Promise.reject(new Error('Ye connector abhi connect nahi hota.'));
+  job.then(function(text){
+    close();var ap=document.getElementById('attachPreview');if(ap)ap.innerHTML='<span class="att">Attached: '+c.name+' · Connected</span>';
+    var i=document.getElementById('composer');if(i){i.value=c.prompt+'ye mera latest '+c.name+' data hai, is par help karo:\n'+(text||'(kuch nahi mila)');i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))}
+  }).catch(function(e){use.disabled=false;use.textContent='Use '+c.name+' in chat';err.textContent=c.name+' se data nahi aya: '+e.message});
+ };
  modal.classList.add('open');
 }
 window.openConnectors=openList;window.openConnector=openOne;
@@ -1032,4 +1069,36 @@ var note=document.querySelector('.composerNote');
 if(note&&note.textContent.indexOf('/ for commands')<0)note.textContent=note.textContent.replace(/\.*$/,'')+' · Type / for commands.';
 window.arhamSlashCommands=CMDS.map(function(c){return c.cmd});
 })();</script>
+
+<style id="arham-new-logo-css">
+/* New Arham AI logo: geometric A + spark, monochrome premium */
+.side .logo>span,.welcome .kicker,.msgRow:not(.me) .avatar,.thinkAvatar{background:linear-gradient(145deg,#fff 0%,#d9d9de 55%,#aeb0b8 100%)!important;color:#0a0a0c!important;border:0!important;box-shadow:0 6px 22px rgba(255,255,255,.14),inset 0 1px 0 #fff!important}
+.side .logo>span{width:52px!important;height:52px!important;border-radius:16px!important;margin-right:13px!important}
+html[data-theme="light"] .side .logo>span,html[data-theme="light"] .welcome .kicker,html[data-theme="light"] .msgRow:not(.me) .avatar{background:linear-gradient(145deg,#2a2a2e,#050506)!important;color:#fff!important;box-shadow:0 8px 24px rgba(0,0,0,.22)!important}
+.arhamMark{width:72%;height:72%;display:block}
+.welcome .kicker{width:72px!important;height:72px!important;border-radius:22px!important;display:grid!important;place-items:center!important;font-size:0!important}
+.welcome .kicker:before{content:none!important}
+.msgRow:not(.me) .avatar .arhamMark{width:68%;height:68%}
+/* Small sidebar: wordmark hides first, whole logo hides when really narrow */
+.side.sideSmall .logo{justify-content:center!important;padding-bottom:16px!important}
+.side.sideSmall .logo b,.side.sideSmall .logo small{display:none!important}
+.side.sideSmall .logo>span{margin-right:0!important}
+.side.sideTiny .logo{display:none!important}
+</style>
+<script id="arham-new-logo-js">(function(){
+var svg='<svg class="arhamMark" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 42 41h-8.2l-3-7H17.2l-3 7H6L24 5Zm0 13.2-4.2 9.6h8.4L24 18.2Z" fill="currentColor"/><circle cx="38.5" cy="8.5" r="3.2" fill="currentColor" opacity=".55"/></svg>';
+function paint(root){
+ (root||document).querySelectorAll('.side .logo>span,.welcome .kicker,.msgRow:not(.me) .avatar,.thinkAvatar').forEach(function(el){
+  if(el.dataset.arhamMark)return;el.dataset.arhamMark='1';el.innerHTML=svg;el.setAttribute('aria-label','Arham AI logo');
+ });
+}
+paint(document);
+new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.nodeType===1)paint(n.parentNode||document)})})}).observe(document.body,{childList:true,subtree:true});
+var side=document.querySelector('.side');
+function size(){if(!side)return;var w=side.getBoundingClientRect().width;side.classList.toggle('sideSmall',w<=255);side.classList.toggle('sideTiny',w<=225)}
+size();
+if(side&&window.ResizeObserver)new ResizeObserver(size).observe(side);
+window.addEventListener('resize',size);
+})();
+</script>
 <script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
