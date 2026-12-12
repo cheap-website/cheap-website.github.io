@@ -283,18 +283,18 @@ setTheme((()=>{try{return localStorage.getItem('cw-theme2')||'dark'}catch(e){ret
 $('themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');
 $('menuBtn').onclick=()=>document.body.classList.add('sideOpen');
 $('scrim').onclick=()=>document.body.classList.remove('sideOpen');
-$('logo').onclick=()=>{activeId=null;typing=false;saveChats();renderAll();document.body.classList.remove('sideOpen')};
+$('logo').onclick=()=>openBlankChat();
 try{const r=new URLSearchParams(location.search).get('ref');if(r)localStorage.setItem('cw-ref',r)}catch(e){}
 let account=null;try{account=JSON.parse(localStorage.getItem('fwg-account')||'null')}catch(e){}
 function fmtDate(ts){return new Date(ts).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'})}
 async function syncChats(){if(!account)return false;const email=account.email;try{const res=await authRequest({action:'chats',email,token:account.token});
  if(!account||account.email!==email)return false; // logged out / switched while syncing: never write old user's chats into guest/new storage
  if(res&&res.ok&&Array.isArray(res.chats)){
-  res.chats.forEach(sc=>{try{const mm=sc.messages.map(m=>({from:m.from==='visitor'?'visitor':'ai',text:m.text,attach:m.attach||''}));let mg=window.__arhamCompactMerge?window.__arhamCompactMerge(sc.id,mm):mm;if(mg&&window.__arhamMergeAttach)mg=window.__arhamMergeAttach(sc.id,mg);if(mg)localStorage.setItem('cw-thread-'+sc.id,JSON.stringify(mg))}catch(e){}
+  res.chats.forEach(sc=>{if((!sc.messages||!sc.messages.length)&&(!sc.title||sc.title==='New website chat'||sc.title==='New chat')){chats=chats.filter(c=>c.id!==sc.id);return}try{const mm=sc.messages.map(m=>({from:m.from==='visitor'?'visitor':'ai',text:m.text,attach:m.attach||''}));let mg=window.__arhamCompactMerge?window.__arhamCompactMerge(sc.id,mm):mm;if(mg&&window.__arhamMergeAttach)mg=window.__arhamMergeAttach(sc.id,mg);if(mg)localStorage.setItem('cw-thread-'+sc.id,JSON.stringify(mg))}catch(e){}
    const ex=chats.find(c=>c.id===sc.id);
    if(ex){if(sc.lockedUntil)ex.lockedUntil=sc.lockedUntil}
    else chats.push({id:sc.id,title:sc.title,type:account.role==='owner'?'owner':account.role==='bro'?'bro':'free',lockedUntil:sc.lockedUntil||0,created:sc.updated||Date.now()})});
-  if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null;
+  if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null;
   saveChats();renderAll();subscribeActive();return true}}catch(e){}return false}
 function saveAccount(){try{localStorage.setItem('fwg-account',JSON.stringify(account))}catch(e){}renderAccount()}
 function renderAccount(){
@@ -314,11 +314,11 @@ function renderAccount(){
  else if(account.freeUnlockAt&&Date.now()<account.freeUnlockAt)$('buyText').textContent='Free tokens unlocks '+fmtDate(account.freeUnlockAt)+'. $4.99 = 1 month unlimited.';
  else $('buyText').textContent='Your FREE weekly chat is ready. Tap New chat to start.';
 }
-let chats=[],activeId=null;
+let chats=[],activeId=null,blankNewChat=false;
 function chatsKey(){return 'cw-chats-'+(account?account.email:'guest')}
-function loadChats(){try{const d=JSON.parse(localStorage.getItem(chatsKey())||'{}');chats=d.chats||[];activeId=d.activeId||null}catch(e){chats=[];activeId=null}
- if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null}
-function saveChats(){try{localStorage.setItem(chatsKey(),JSON.stringify({chats,activeId}))}catch(e){}}
+function loadChats(){try{const d=JSON.parse(localStorage.getItem(chatsKey())||'{}');chats=d.chats||[];activeId=d.activeId||null;blankNewChat=!!d.blankNewChat}catch(e){chats=[];activeId=null;blankNewChat=false}
+ if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null}
+function saveChats(){try{localStorage.setItem(chatsKey(),JSON.stringify({chats,activeId,blankNewChat}))}catch(e){}}
 function activeChat(){return chats.find(c=>c.id===activeId)||null}
 function newSessionId(){return 'v-'+[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('')}
 function renderChatList(){
@@ -331,7 +331,7 @@ function renderChatList(){
   const tag=document.createElement('span');tag.className='tag'+(locked?' lock':c.type==='free'?' free':'');
   tag.textContent=locked?'🔒 Locked':c.type==='free'?'Free':c.type==='owner'?'Owner':c.type==='bro'?'Bro':'Paid';
   b.append(t);if(c.type==='free'||locked)b.append(tag);
-  b.onclick=()=>{if(activeId!==c.id)typing=false;activeId=c.id;saveChats();subscribeActive();renderAll();document.body.classList.remove('sideOpen')};
+  b.onclick=()=>{if(activeId!==c.id)typing=false;blankNewChat=false;activeId=c.id;saveChats();subscribeActive();renderAll();document.body.classList.remove('sideOpen')};
   el.appendChild(b);
  }
 }
@@ -441,6 +441,17 @@ function authRequest(data){return new Promise((resolve,reject)=>{
  sub();
 })}
 let pendingFirstMessage=null,newChatBusy=false;
+// ChatGPT style: New chat only opens a blank window. No sidebar entry and
+// no server chat is created until the first message is actually sent
+// (submitComposer -> startNewChat). Typing alone creates nothing.
+function openBlankChat(){
+ blankNewChat=true;activeId=null;thread=[];typing=false;
+ const cp=$('composer');if(cp){cp.value='';autoGrow()}
+ pendingAttach='';const ap=$('attachPreview');if(ap)ap.innerHTML='';
+ if(client&&subscribed){try{client.unsubscribe('fwg1/out/'+subscribed)}catch(e){}subscribed=null}
+ saveChats();renderAll();document.body.classList.remove('sideOpen');
+ if(cp)cp.focus();
+}
 async function startNewChat(firstText){
  if(!account){if(firstText!==undefined)pendingFirstMessage=firstText;openAuth();return} // New chat/Ctrl+K with no text must not wipe a guest's saved first message before sign-in
  // Ctrl+K / double invoke bypassed the disabled button: each call minted a
@@ -461,14 +472,14 @@ async function startNewChat(firstText){
     openBuy();return}
    throw new Error(res.error||'Please log in again.')}
   account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt;saveAccount();
-  const chat={id:preId,title:'New website chat',type:res.type,created:Date.now(),lockedUntil:0};
-  chats.unshift(chat);activeId=chat.id;thread=[];saveChats();subscribeActive();renderAll();
+  const chat={id:preId,title:(firstText||'').trim().slice(0,42)||'New chat',type:res.type,created:Date.now(),lockedUntil:0};
+  blankNewChat=false;chats.unshift(chat);activeId=chat.id;thread=[];saveChats();subscribeActive();renderAll();
   document.body.classList.remove('sideOpen');
   if(firstText!==undefined&&firstText!==null&&(firstText||pendingAttach))sendMessage(firstText||'');else $('composer').focus();
  }catch(e){if(firstText&&!$('composer').value){$('composer').value=firstText;autoGrow()}alert(e.message)}
  finally{newChatBusy=false;btn.disabled=false;btn.style.opacity=1}
 }
-$('newChatBtn').onclick=()=>startNewChat();
+$('newChatBtn').onclick=()=>openBlankChat();
 function openBuy(){$('buyModal').classList.add('open')}
 $('buyBtn').onclick=openBuy;$('lockBuy').onclick=openBuy;
 $('buyClose').onclick=()=>$('buyModal').classList.remove('open');
@@ -476,7 +487,7 @@ $('buyModal').addEventListener('click',e=>{if(e.target===$('buyModal'))$('buyMod
 let pendingAttach='',attachSeq=0;
 function sendMessage(text){
  const chat=activeChat();if(!chat)return;
- if(!chat.title||chat.title==='New website chat'){chat.title=text.slice(0,42);saveChats();renderChatList()}
+ if(!chat.title||chat.title==='New website chat'||chat.title==='New chat'){chat.title=text.trim().slice(0,42)||'New chat';saveChats();renderChatList()}
  thread.push({from:'visitor',text,attach:pendingAttach});
  if(thread.filter(m=>m.from==='visitor').length===1)
   thread.push({from:'auto',text:'Thanks! We reply here 24/7, usually within a few minutes.'});
@@ -529,7 +540,7 @@ async function onGoogleCredential(resp){
   saveAccount();loadChats();subscribeActive();renderAll();
   const first=pendingFirstMessage;pendingFirstMessage=null;
   const synced=await syncChats();
-  if(first!==null&&first!==undefined&&(first||pendingAttach))startNewChat(first);else if(synced&&!chats.length)startNewChat();
+  if(first!==null&&first!==undefined&&(first||pendingAttach))startNewChat(first);else if(synced&&!chats.length)openBlankChat();
  }catch(e){msg.textContent=e.message;msg.className='msg err'}finally{googleBusy=false}
 }
 function sessionExpired(){
@@ -550,7 +561,7 @@ async function refreshStatus(){
   if(res.ok){account.credits=res.credits;account.freeUnlockAt=res.freeUnlockAt||0;account.refCode=res.refCode||account.refCode;account.referrals=res.referrals||0;saveAccount()}
   else if(res.error==='login required')sessionExpired()}catch(e){}
 }
-loadChats();/*dedupe-empty-chats*/(function(){let seen=false;chats=chats.filter(c=>{const empty=!c.title||c.title==='New website chat';if(empty&&seen)return false;if(empty)seen=true;return true});saveChats()})();
+loadChats();/*drop-empty-chats: blank window creates no chat, so any untitled chat with no messages is a legacy empty entry*/(function(){chats=chats.filter(c=>{const emptyTitle=!c.title||c.title==='New website chat'||c.title==='New chat';if(!emptyTitle)return true;try{const th=JSON.parse(localStorage.getItem('cw-thread-'+c.id)||'[]');return Array.isArray(th)&&th.length>0}catch(e){return false}});if(blankNewChat)activeId=null;else if(!chats.some(c=>c.id===activeId))activeId=chats.length?chats[0].id:null;saveChats()})();
 renderAll();connect();refreshStatus();syncChats();
 setInterval(renderLock,60000);
 // FEATURES JS
@@ -602,11 +613,11 @@ renderChatList=function(){chats.sort((a,b)=>((b&&b.pinned)?1:0)-((a&&a.pinned)?1
     if(ok!=='DELETE')return;
     try{await authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id})}catch(err){}
     chats=chats.filter(x=>x.id!==c.id);try{localStorage.removeItem('cw-thread-'+c.id)}catch(err){}
-    if(activeId===c.id){activeId=chats[0]?.id||null;thread=[]}
+    if(activeId===c.id){activeId=chats[0]?.id||null;blankNewChat=!activeId;thread=[]}
     saveChats();renderAll();toast('Chat deleted')};
    el.appendChild(d)}})};
 $('chatSearch')&&($('chatSearch').oninput=()=>renderChatList());
-document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();startNewChat()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openBlankChat()}});
 
 // PROFILE PANEL JS
 (function(){
@@ -736,7 +747,7 @@ html[data-theme="light"] .side .newChat{background:#171717!important;color:#fff!
  if(out2&&out)out2.onclick=function(){out.click()};
  var acc=document.getElementById('accountBox');
  if(acc)acc.addEventListener('click',function(){if(menu&&view){menu.style.display='block';view.style.display='none';document.getElementById('profilePanel').classList.remove('settingsMode')}},true);
-})();</script><style id="clean-fix4">.topRight{display:none!important}.topbar .model small,.topbar .model .dot{display:none!important}</style><script id="topbar-title-js">(function(){function upd(){var m=document.querySelector('.topbar .model');if(!m)return;var t='New chat';try{var c=(typeof activeChat==='function')?activeChat():null;if(c&&c.title)t=c.title}catch(e){}if(m.textContent!==t)m.textContent=t}setInterval(upd,600);upd()})();</script><style id="clean-fix5">.composer textarea{flex:1 1 auto!important;width:auto!important;resize:none!important}.composer{align-items:center!important}</style><script id="token-pill-js">(function(){function upd(){var el=document.getElementById('tokenPill');if(!el)return;try{if(typeof account!=='undefined'&&account){el.textContent='◆ '+((account.role==='owner'||account.role==='bro')?'∞':(account.credits??account.tokens??0))+' tokens';el.style.display=''}else el.style.display='none'}catch(e){}}setInterval(upd,600);upd()})();</script><div id="tokenPopup" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="width:min(380px,100%);background:var(--surface,#1c1c1e);color:var(--fg,#f4f4f5);border:1px solid var(--line,#333);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">◆ Tokens</h3><button id="tpClose" type="button" style="border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer">✕</button></div><p id="tpBal" style="font-size:28px;font-weight:750;margin:14px 0 4px">—</p><p style="opacity:.75;font-size:12.5px;margin:0 0 16px">1 message = 5 tokens · 100 free every week</p><button id="tpAd" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">▶ Watch ad · earn 20 tokens</button><button id="tpRef" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">Invite friend · both get 300 tokens</button><button id="tpBuy" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:0;background:var(--accent,#f4f4f5);color:var(--bg,#111);font-weight:650;cursor:pointer">Get 1 month unlimited · $4.99</button></div></div>
+})();</script><style id="clean-fix4">.topRight{display:none!important}.topbar .model small,.topbar .model .dot{display:none!important}</style><script id="topbar-title-js">(function(){function upd(){var m=document.querySelector('.topbar .model');if(!m)return;var t='New chat';try{var c=(typeof activeChat==='function')?activeChat():null;if(c&&c.title)t=c.title}catch(e){}if(m.textContent!==t)m.textContent=t}setInterval(upd,600);upd()})();</script><style id="clean-fix5">.composer textarea{flex:1 1 auto!important;width:auto!important;resize:none!important}.composer{align-items:center!important}</style><script id="token-pill-js">(function(){function upd(){var el=document.getElementById('tokenPill');if(!el)return;try{if(typeof account!=='undefined'&&account){var v=(account.role==='owner'||account.role==='bro')?'∞':Number(account.credits??account.tokens??0).toLocaleString('en-US');if(el.dataset.v!==v){el.dataset.v=v;el.innerHTML='<span class="tokGem">◆</span><span class="tokNum">'+v+'</span><span class="tokLbl">tokens</span>'}el.style.display=''}else el.style.display='none'}catch(e){}}setInterval(upd,600);upd()})();</script><div id="tokenPopup" style="display:none;position:fixed;inset:0;z-index:290;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px"><div style="width:min(380px,100%);background:var(--surface,#1c1c1e);color:var(--fg,#f4f4f5);border:1px solid var(--line,#333);border-radius:16px;padding:20px"><div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0;font-size:16px">◆ Tokens</h3><button id="tpClose" type="button" style="border:0;background:transparent;color:inherit;font-size:18px;cursor:pointer">✕</button></div><p id="tpBal" style="font-size:28px;font-weight:750;margin:14px 0 4px">—</p><p style="opacity:.75;font-size:12.5px;margin:0 0 16px">1 message = 5 tokens · 100 free every week</p><button id="tpAd" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">▶ Watch ad · earn 20 tokens</button><button id="tpRef" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;text-align:left">Invite friend · both get 300 tokens</button><button id="tpBuy" type="button" style="display:block;width:100%;padding:12px;margin-top:8px;border-radius:10px;border:0;background:var(--accent,#f4f4f5);color:var(--bg,#111);font-weight:650;cursor:pointer">Get 1 month unlimited · $4.99</button></div></div>
 <script id="token-popup-js">(function(){var pop=document.getElementById('tokenPopup'),pill=document.getElementById('tokenPill');
 function bal(){try{return (typeof account!=='undefined'&&account)?((account.role==='owner'||account.role==='bro')?'∞':(account.credits??account.tokens??0)):'—'}catch(e){return '—'}}
 if(pill){pill.style.cursor='pointer';pill.onclick=function(){document.getElementById('tpBal').textContent=bal()+' tokens';pop.style.display='flex'}}
@@ -1675,7 +1686,7 @@ button#sendBtn{width:38px!important;height:38px!important;flex:0 0 38px!importan
     try{if(account)await authRequest({action:'deletechat',email:account.email,token:account.token,chatId:c.id})}catch(err){}
     chats=chats.filter(function(x){return x.id!==c.id});
     try{localStorage.removeItem('cw-thread-'+c.id);localStorage.removeItem('cw-compact-'+c.id)}catch(err){}
-    if(activeId===c.id){activeId=chats[0]?chats[0].id:null;thread=[]}
+    if(activeId===c.id){activeId=chats[0]?chats[0].id:null;blankNewChat=!activeId;thread=[]}
     saveChats();renderAll();toast('Chat deleted')}));
   document.body.appendChild(menu);
   var r=btn.getBoundingClientRect(),mw=menu.offsetWidth,mh=menu.offsetHeight;
@@ -1765,4 +1776,24 @@ paint();
 if(window.MutationObserver){var busy=false;new MutationObserver(function(){if(busy)return;busy=true;try{paint()}finally{busy=false}}).observe(document.body,{childList:true,subtree:true})}
 setInterval(paint,1200);
 })();</script>
-<script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
+<style id="walls-flush-token-pill-premium">
+/* ===== Walls flush: every outer wall stuck to the screen edge, no gap ===== */
+html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;overflow:hidden!important;background:var(--bg)!important}
+.app{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;margin:0!important;padding:0!important;gap:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;display:flex!important}
+.side{margin:0!important;height:100dvh!important;align-self:stretch!important;border-top:0!important;border-left:0!important;border-bottom:0!important;border-right:1px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
+.main{margin:0!important;padding:0!important;height:100dvh!important;align-self:stretch!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:var(--bg)!important}
+.topbar,.scroll,.composerWrap{margin:0!important;width:100%!important;border-radius:0!important;box-shadow:none!important;background:var(--bg)!important}
+.topbar{border-top:0!important;border-left:0!important;border-right:0!important}
+.scroll{border:0!important}
+.composerWrap{border-left:0!important;border-right:0!important;border-bottom:0!important}
+@media(max-width:860px){.side{position:fixed!important;top:0!important;left:0!important;bottom:0!important;height:100dvh!important;border-radius:0!important}.main{width:100%!important}.scrim{inset:0!important;margin:0!important;border-radius:0!important}}
+/* ===== Tokens pill: clean premium ===== */
+#tokenPill{display:inline-flex;align-items:center!important;gap:7px!important;height:34px!important;margin-left:auto!important;padding:0 15px 0 13px!important;border-radius:999px!important;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 9%,transparent),color-mix(in srgb,var(--fg) 4%,transparent))!important;border:1px solid color-mix(in srgb,var(--fg) 15%,transparent)!important;box-shadow:inset 0 1px 0 color-mix(in srgb,var(--fg) 12%,transparent),0 4px 14px rgba(0,0,0,.18)!important;color:var(--fg)!important;font-size:13.5px!important;font-weight:650!important;letter-spacing:.01em!important;line-height:1!important;white-space:nowrap!important;flex:none!important;align-self:center!important;cursor:pointer!important;user-select:none!important;-webkit-tap-highlight-color:transparent;transition:border-color .15s,background .15s,transform .12s!important}
+#tokenPill:hover{border-color:color-mix(in srgb,var(--fg) 30%,transparent)!important;background:linear-gradient(180deg,color-mix(in srgb,var(--fg) 13%,transparent),color-mix(in srgb,var(--fg) 6%,transparent))!important}
+#tokenPill:active{transform:scale(.97)!important}
+#tokenPill .tokGem{font-size:9.5px!important;line-height:1!important;opacity:.5!important}
+#tokenPill .tokNum{font-weight:750!important;font-variant-numeric:tabular-nums!important}
+#tokenPill .tokLbl{color:var(--muted)!important;font-weight:550!important}
+html[data-theme="light"] #tokenPill{box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(0,0,0,.08)!important}
+@media(max-width:860px){#tokenPill{height:31px!important;padding:0 12px 0 11px!important;font-size:12.5px!important;gap:6px!important}}
+</style><script id="ready-js">requestAnimationFrame(function(){requestAnimationFrame(function(){document.body.classList.add('ready')})});</script></body></html>
