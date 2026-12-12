@@ -319,7 +319,7 @@ function renderAccount(){
  const n=document.createElement('span');n.textContent=account.name||account.email;
  const b=document.createElement('span');b.className='badge';b.textContent=role;
  box.querySelector('.who').append(n,b);box.querySelector('small').textContent=account.email;
- $('logout').onclick=()=>{account=null;activeId=null;pendingFirstMessage=null;pendingAttach='';typingChats.clear();typing=false;syncTyping();const cp=$('composer');if(cp){cp.value='';autoGrow()}const ap=$('attachPreview');if(ap)ap.innerHTML='';const cs=$('chatSearch');if(cs)cs.value='';outbox.length=0;if(client){if(subscribed)try{client.unsubscribe('fwg1/out/'+subscribed)}catch(e){}for(const id of waitingSubs)try{client.unsubscribe('fwg1/out/'+id)}catch(e){}}subscribed=null;waitingSubs.clear();saveAccount();loadChats();renderAll()};
+ $('logout').onclick=()=>{account=null;activeId=null;pendingFirstMessage=null;pendingAttach='';attachedTools=[];typingChats.clear();typing=false;syncTyping();const cp=$('composer');if(cp){cp.value='';autoGrow()}const ap=$('attachPreview');if(ap)ap.innerHTML='';const cs=$('chatSearch');if(cs)cs.value='';outbox.length=0;if(client){if(subscribed)try{client.unsubscribe('fwg1/out/'+subscribed)}catch(e){}for(const id of waitingSubs)try{client.unsubscribe('fwg1/out/'+id)}catch(e){}}subscribed=null;waitingSubs.clear();saveAccount();loadChats();renderAll()};
  if(account.role==='owner'||account.role==='bro')$('buyText').textContent=(account.role==='bro'?'Bro':'Owner')+' account — unlimited chats. Members get 300 tokens on login + 300 every day. $4.99 = 1 month unlimited.';
  else if((account.credits||0)>0)$('buyText').textContent=''+account.credits+' tokens in your balance. Bigger work uses more tokens.';
  else if(account.freeUnlockAt&&Date.now()<account.freeUnlockAt)$('buyText').textContent='Free tokens unlocks '+fmtDate(account.freeUnlockAt)+'. $4.99 = 1 month unlimited.';
@@ -524,7 +524,7 @@ let pendingFirstMessage=null,newChatBusy=false;
 function openBlankChat(){
  blankNewChat=true;activeId=null;thread=[];syncTyping();
  const cp=$('composer');if(cp){cp.value='';autoGrow()}
- pendingAttach='';const ap=$('attachPreview');if(ap)ap.innerHTML='';
+ pendingAttach='';attachedTools=[];const ap=$('attachPreview');if(ap)ap.innerHTML='';
  if(client&&subscribed&&!typingChats.has(subscribed)){try{client.unsubscribe('fwg1/out/'+subscribed)}catch(e){}}subscribed=null;subscribeWaiting();
  saveChats();renderAll();document.body.classList.remove('sideOpen');
  if(cp)cp.focus();
@@ -562,8 +562,32 @@ $('buyBtn').onclick=openBuy;$('lockBuy').onclick=openBuy;
 $('buyClose').onclick=()=>$('buyModal').classList.remove('open');
 $('buyModal').addEventListener('click',e=>{if(e.target===$('buyModal'))$('buyModal').classList.remove('open')});
 let pendingAttach='',attachSeq=0;
+/* Cumulative attachments: skill/tool chips + files live in ONE preview.
+   Previously the tool chip overwrote the file previews (and a file upload
+   overwrote the tool chip), so skill+video could not be attached together. */
+let attachedTools=[];
+function attachFileList(){try{var v=JSON.parse(pendingAttach||'[]');return Array.isArray(v)?v:[v]}catch(e){return[]}}
+function escAtt(t){return String(t||'').replace(/[<>&"]/g,'')}
+function renderAttachPreviewAll(){
+ const ap=$('attachPreview');if(!ap)return;
+ const tools=attachedTools.map((t,i)=>'<span class="att attTool" data-kind="tool" data-idx="'+i+'">Attached: '+escAtt(t.name)+'<button type="button" class="attRemove" title="Remove attachment" aria-label="Remove attachment">✕</button></span>').join('');
+ const files=attachFileList().map((o,i)=>{const d=String(o.data||'');
+  const media=d.startsWith('data:video')?'<video src="'+d+'" muted></video>':d.startsWith('data:image')?'<img src="'+d+'" alt="">':d.startsWith('data:audio')?'<span class="pdfBadge fileBadge" data-ext="MP3">♪</span>':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods|mp3|wav|m4a|ogg)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+escAtt((o.name.split('.').pop()||'').toUpperCase())+'">'+escAtt((o.name.split('.').pop()||'FILE').toUpperCase())+'</span>':'📎 ';
+  return '<span class="att" data-kind="file" data-idx="'+i+'">'+media+escAtt(o.name||'file')+'<button type="button" class="attRemove" title="Remove attachment" aria-label="Remove attachment">✕</button></span>'}).join('');
+ ap.innerHTML=tools+files;
+}
+window.__renderAttachPreviewAll=renderAttachPreviewAll;
+function clearAllAttach(){pendingAttach='';attachedTools=[];renderAttachPreviewAll()}
+window.__clearAllAttach=clearAllAttach;
 function sendMessage(text){
  const chat=activeChat();if(!chat)return;
+ /* Skill chip is a real attachment: its prompt goes with the message even
+    if the user edited it out of the composer. No duplicate if still there. */
+ for(const t of attachedTools){if(t.prompt&&text.indexOf(t.prompt)<0)text=t.prompt+(text?'\n\n'+text:'')}
+ const attList=attachFileList();
+ const tooBig=attList.find(o=>JSON.stringify([o]).length>1000000);
+ if(tooBig){const cp=$('composer');if(cp){cp.value=text;autoGrow();cp.focus()}
+  alert((tooBig.name||'That file')+' is too large to send in one message (about 750 KB max per file). Compress it or remove it — nothing was sent, your attachments are still here.');return}
  if(window.__arhamModel==='5.0'&&!(window.__arhamPaid&&window.__arhamPaid())){
   const cp=$('composer');if(cp&&text){cp.value=text;autoGrow()}
   toast('Arham AI 5.0 is for paid members only');openBuy();return}
@@ -572,10 +596,17 @@ function sendMessage(text){
  if(thread.filter(m=>m.from==='visitor').length===1)
   thread.push({from:'auto',text:'Thanks! We reply here 24/7, usually within a few minutes.'});
  typingChats.set(chat.id,Date.now());syncTyping();const mySeq=++typingSeq;saveThread();renderThread();
- publish('fwg1/in/'+chat.id,{sessionId:chat.id,text,attach:pendingAttach,kind:'chat',model:window.__arhamModel||'4.5',
-  mid:'m-'+Math.random().toString(36).slice(2,12),ts:Date.now(),
-  name:account?account.name||'':'',email:account?account.email:'',token:account?account.token:'',contact:account?account.email:''});
- pendingAttach='';$('attachPreview').innerHTML='';
+ /* Send ALL attachments: chunk into <1MB publishes (broker limit) —
+    first chunk carries the text/skill prompt, the rest attach-only. */
+ const groups=[];let cur=[],curLen=2;
+ for(const o of attList){const l=JSON.stringify(o).length+1;
+  if(cur.length&&curLen+l>1000000){groups.push(cur);cur=[];curLen=2}cur.push(o);curLen+=l}
+ if(cur.length||!groups.length)groups.push(cur);
+ groups.forEach((g,gi)=>{
+  publish('fwg1/in/'+chat.id,{sessionId:chat.id,text:gi===0?text:'',attach:g.length?JSON.stringify(g):'',kind:'chat',model:window.__arhamModel||'4.5',
+   mid:'m-'+Math.random().toString(36).slice(2,12),ts:Date.now(),
+   name:account?account.name||'':'',email:account?account.email:'',token:account?account.token:'',contact:account?account.email:''})});
+ clearAllAttach();
  /* Server deducts tokens when the message lands; refresh the pill so the
     balance visibly drops instead of looking stuck until reload. */
  setTimeout(refreshStatus,1200);setTimeout(refreshStatus,4000);
@@ -585,7 +616,7 @@ $('composer').addEventListener('input',autoGrow);
 $('composer').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();submitComposer()}});
 $('sendBtn').onclick=submitComposer;
 function submitComposer(){
- const text=$('composer').value.trim();if(!text&&!pendingAttach)return;
+ const text=$('composer').value.trim();if(!text&&!pendingAttach&&!attachedTools.length)return;
  $('composer').value='';autoGrow();
  if(!account){pendingFirstMessage=text;toast('Message saved — sign in and it sends itself');openAuth();return}
  const chat=activeChat();
@@ -651,8 +682,11 @@ setInterval(renderLock,60000);
 
 $('fileInput').onchange=async()=>{const files=[...$('fileInput').files];if(!files.length)return;
  const pics=files.filter(f=>f.type.startsWith('image/')),vids=files.filter(f=>f.type.startsWith('video/'));
- if(pics.length>10){alert('Max 10 pics at a time.');$('fileInput').value='';return}
- if(vids.length>3){alert('Max 3 videos at a time.');$('fileInput').value='';return}
+ const prevList=attachFileList();
+ const prevPics=prevList.filter(o=>String(o.data||'').startsWith('data:image')).length;
+ const prevVids=prevList.filter(o=>String(o.data||'').startsWith('data:video')).length;
+ if(prevPics+pics.length>10){alert('Max 10 pics at a time.');$('fileInput').value='';return}
+ if(prevVids+vids.length>3){alert('Max 3 videos at a time.');$('fileInput').value='';return}
  for(const f of files){
   if(f.type.startsWith('image/')&&f.size>2*1024*1024){alert(f.name+' is over 2 MB — pics max 2 MB each.');$('fileInput').value='';return}
   if(f.type.startsWith('video/')&&f.size>20*1024*1024){alert(f.name+' is over 20 MB — video max 20 MB.');$('fileInput').value='';return}
@@ -675,8 +709,8 @@ $('fileInput').onchange=async()=>{const files=[...$('fileInput').files];if(!file
   }catch(e){alert(f.name+' could not be read — please try JPG/PNG or a shorter video.');$('fileInput').value='';return}
  }
  try{var prev=pendingAttach?JSON.parse(pendingAttach):[];if(!Array.isArray(prev))prev=[prev];pendingAttach=JSON.stringify(prev.concat(out))}catch(e){pendingAttach=JSON.stringify(out)};
- $('attachPreview').innerHTML=JSON.parse(pendingAttach).map(o=>'<span class="att">'+(o.data.startsWith('data:video')?'<video src="'+o.data+'" muted></video>':o.data.startsWith('data:image')?'<img src="'+o.data+'">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+(o.name.split('.').pop()||'').toUpperCase()+'">'+(o.name.split('.').pop()||'FILE').toUpperCase()+'</span>':'📎 ')+o.name.replace(/[<>&]/g,'')+'</span>').join(' ')+' <button type="button" onclick="pendingAttach=\'\';document.getElementById(\'attachPreview\').innerHTML=\'\'">×</button>';
- $('fileInput').value='';$('composer').focus()};
+ renderAttachPreviewAll();
+ $('fileInput').value='';$('composer').focus();$('composer').dispatchEvent(new Event('input',{bubbles:true}))};
 let micRec=null;$('micBtn').onclick=()=>{if(micRec){try{micRec.stop()}catch(e){}return}const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(!SR){alert('Voice input is not supported in this browser — try Chrome.');return}
  toast('Listening… speak now');const owner=account?account.email:null;const rec=new SR();micRec=rec;rec.lang='en-US';rec.interimResults=false;$('micBtn').textContent='●';
@@ -765,7 +799,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLower
 <script id="watchdog-20261211-js">
 (function(){
  var c=document.getElementById('composer'),s=document.getElementById('sendBtn'),m=document.getElementById('attachMenu');
- function sync(){if(!c||!s)return;var has=c.value.trim().length>0||!!window.pendingAttach||(typeof pendingAttach!=='undefined'&&!!pendingAttach);s.disabled=c.disabled||!has;s.title=has?'Send':'Type a message first';}
+ function sync(){if(!c||!s)return;var has=c.value.trim().length>0||(typeof pendingAttach!=='undefined'&&!!pendingAttach)||(typeof attachedTools!=='undefined'&&attachedTools.length>0);s.disabled=c.disabled||!has;s.title=has?'Send':'Type a message first';}
  if(c){c.addEventListener('input',sync);setInterval(sync,600);sync();}
  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&m){m.classList.remove('open');m.style.display='';}});
  if(m){m.querySelectorAll('button[data-skill]').forEach(function(b){b.addEventListener('click',function(){if(c){if(!c.value.startsWith(b.dataset.skill))c.value=b.dataset.skill+c.value;c.focus();c.dispatchEvent(new Event('input',{bubbles:true}));}m.classList.remove('open');});});}
@@ -902,10 +936,17 @@ var btn=document.getElementById('moreToolsBtn');
 if(!panel||!btn)return;
 btn.addEventListener('click',function(e){e.stopPropagation();if(menu){menu.classList.remove('open');menu.style.display='none'}panel.classList.toggle('open')});
 document.getElementById('mtClose').addEventListener('click',function(){panel.classList.remove('open')});
-panel.addEventListener('click',function(e){var b=e.target.closest('button[data-tool]');if(!b)return;
- panel.classList.remove('open');
- var ap=document.getElementById('attachPreview');if(ap)ap.innerHTML='<span class="att">Attached: '+b.dataset.tool+'</span>';
- var i=document.getElementById('composer');if(i){i.value=b.dataset.prompt;i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))}});
+ panel.addEventListener('click',function(e){var b=e.target.closest('button[data-tool]');if(!b)return;
+  panel.classList.remove('open');
+  /* Cumulative: skill chip joins any files already attached (and vice
+     versa); picking another skill adds it too, same skill never doubles. */
+  if(!attachedTools.some(function(t){return t.name===b.dataset.tool}))
+   attachedTools.push({name:b.dataset.tool,prompt:b.dataset.prompt||''});
+  renderAttachPreviewAll();
+  var i=document.getElementById('composer');
+  if(i){if(b.dataset.prompt&&i.value.indexOf(b.dataset.prompt)<0)
+    i.value=b.dataset.prompt+(i.value.trim()?'\n\n'+i.value:'');
+   i.focus();i.dispatchEvent(new Event('input',{bubbles:true}))}});
 document.addEventListener('click',function(e){if(panel.classList.contains('open')&&!panel.contains(e.target)&&e.target!==btn)panel.classList.remove('open')});
 window.showRewardedAd=function(){alert('No ad right now')};
 })();</script><style id="final-pic-overrides">.side .logo small{display:block!important;flex-basis:100%!important;padding-left:68px!important;margin-top:0!important;font-size:14px!important;color:var(--muted)!important;text-transform:none!important;letter-spacing:normal!important}</style><style id="edge-send-fix">.app{padding:0!important;gap:0!important;height:100dvh!important}.main{height:100dvh!important;min-height:0!important}.side{height:100dvh!important;margin:0!important;border:0!important;border-right:0!important;border-radius:0!important;box-shadow:none!important}.composerWrap{padding:8px 18px calc(14px + env(safe-area-inset-bottom))!important}.composer{align-items:center!important;overflow:visible!important}button#sendBtn{flex:0 0 46px!important;width:46px!important;height:46px!important;padding:0!important;margin:0!important;display:grid!important;place-items:center!important;line-height:1!important}@media(max-width:860px){.side{border:0!important;border-radius:0!important}.composerWrap{padding:7px 11px calc(12px + env(safe-area-inset-bottom))!important}}</style>
@@ -1514,18 +1555,7 @@ if(threadEl)new MutationObserver(function(){
 /* ---------- Attachment preview: thumbnail + X on every type ---------- */
 var ap=document.getElementById('attachPreview');
 function escName(t){return String(t||'').replace(/[<>&"]/g,'')}
-function renderAttachPreview(){
- if(!ap)return;
- var list=[];
- try{var v=JSON.parse(pendingAttach||'[]');list=Array.isArray(v)?v:[v]}catch(e){list=[]}
- if(!list.length){ap.innerHTML='';return}
- ap.innerHTML=list.map(function(o){
-  var d=String(o.data||'');
-  var media=d.startsWith('data:video')?'<video src="'+d+'" muted></video>':d.startsWith('data:image')?'<img src="'+d+'" alt="">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+escName((o.name.split('.').pop()||'').toUpperCase())+'">'+escName((o.name.split('.').pop()||'FILE').toUpperCase())+'</span>':'📎 ';
-  return '<span class="att">'+media+escName(o.name||'file')+'</span>';
- }).join('');
- paintRemoveButtons();
-}
+function renderAttachPreview(){renderAttachPreviewAll()}
 function paintRemoveButtons(){
  if(!ap)return;
  /* drop the old single clear-all button: every attachment now has its own X */
@@ -1544,19 +1574,23 @@ if(ap){
   var b=e.target.closest?e.target.closest('.attRemove'):null;
   if(!b)return;
   e.preventDefault();e.stopPropagation();
-  var att=b.closest('.att');
-  var atts=[].slice.call(ap.querySelectorAll('.att'));
-  var idx=atts.indexOf(att);
-  var list=[];
-  try{var v=JSON.parse(pendingAttach||'[]');list=Array.isArray(v)?v:[v]}catch(err){list=[]}
-  if(list.length&&idx>=0&&idx<list.length){
-   list.splice(idx,1);
-   try{pendingAttach=list.length?JSON.stringify(list):''}catch(err){}
-   renderAttachPreview();
-  }else{
-   /* tool chip: removing the chip is the whole attachment */
-   if(att)att.remove();
-  }
+   var att=b.closest('.att');if(!att)return;
+   var kind=att.getAttribute('data-kind');
+   var idx=parseInt(att.getAttribute('data-idx'),10);
+   if(kind==='tool'&&idx>=0&&idx<attachedTools.length){
+    var removed=attachedTools.splice(idx,1)[0];
+    /* removing the skill also removes its prompt from the composer */
+    var cp=document.getElementById('composer');
+    if(cp&&removed.prompt&&cp.value.indexOf(removed.prompt)>=0){
+     cp.value=cp.value.replace(removed.prompt,'').replace(/^\s+|\s+$/g,'');
+     cp.dispatchEvent(new Event('input',{bubbles:true}));}
+    renderAttachPreviewAll();
+   }else if(kind==='file'){
+    var list=attachFileList();
+    if(idx>=0&&idx<list.length){list.splice(idx,1);
+     pendingAttach=list.length?JSON.stringify(list):'';
+     renderAttachPreviewAll();}
+   }else if(att){att.remove()}
   var fi=document.getElementById('fileInput');if(fi)fi.value='';
   input.focus();
  });
@@ -1795,12 +1829,7 @@ async function attachFiles(files){
  try{out=await Promise.all(files.map(readFile))}
  catch(e){alert('That file could not be read \u2014 please try JPG/PNG or a shorter video.');return false}
  pendingAttach=JSON.stringify(prev.concat(out));
- var ap=document.getElementById('attachPreview');
- if(ap)ap.innerHTML=JSON.parse(pendingAttach).map(function(o){
-  var d=String(o.data||'');
-  var media=d.indexOf('data:video')===0?'<video src="'+d+'" muted></video>'
-   :d.indexOf('data:image')===0?'<img src="'+d+'" alt="">':(/\.(pdf|xlsx|xls|csv|docx|doc|pptx|ppt|zip|txt|md|json|rtf|odt|ods)$/i.test(o.name||''))?'<span class="pdfBadge fileBadge" data-ext="'+String(o.name.split('.').pop()||'').toUpperCase().replace(/[<>&"]/g,'')+'">'+String(o.name.split('.').pop()||'FILE').toUpperCase().replace(/[<>&"]/g,'')+'</span>':'\u{1F4CE} ';
-  return '<span class="att">'+media+String(o.name||'file').replace(/[<>&"]/g,'')+'</span>'}).join('');
+ renderAttachPreviewAll();
  composer.focus();
  composer.dispatchEvent(new Event('input',{bubbles:true}));
  return true;
